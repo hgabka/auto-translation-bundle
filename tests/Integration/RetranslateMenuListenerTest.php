@@ -20,16 +20,23 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[CoversClass(RetranslateMenuListener::class)]
 class RetranslateMenuListenerTest extends TestCase
 {
-    public function testEveryUsableProviderGetsAButtonThatOpensTheCopyWindowWithItChosen(): void
+    public function testOneButtonOpensTheCopyWindowWithTheDefaultProviderChosen(): void
     {
-        $menu = $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl'), new FakeClient('claude'), new FakeClient('google', configured: false)]);
+        $menu = $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl'), new FakeClient('claude'), new FakeClient('google', configured: false)], default: 'claude');
 
-        $this->assertSame(['auto_translation_retranslate_deepl', 'auto_translation_retranslate_claude'], array_keys($menu->getChildren()));
-        $deepl = $menu->getChild('auto_translation_retranslate_deepl');
-        $this->assertSame('menu.retranslate', $deepl->getLabel());
-        $this->assertSame('#recopy', $deepl->getLinkAttribute('data-target'));
-        $this->assertSame('modal', $deepl->getLinkAttribute('data-toggle'));
-        $this->assertSame('deepl', $deepl->getLinkAttribute('data-recopy-translate'));
+        $this->assertSame(['auto_translation_retranslate'], array_keys($menu->getChildren()));
+        $button = $menu->getChild('auto_translation_retranslate');
+        $this->assertSame('menu.retranslate', $button->getLabel());
+        $this->assertSame('#recopy', $button->getLinkAttribute('data-target'));
+        $this->assertSame('modal', $button->getLinkAttribute('data-toggle'));
+        $this->assertSame('claude', $button->getLinkAttribute('data-recopy-translate'));
+    }
+
+    public function testWithoutADefaultTheFirstUsableProviderIsChosen(): void
+    {
+        $menu = $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl', configured: false), new FakeClient('claude'), new FakeClient('openai')]);
+
+        $this->assertSame('claude', $menu->getChild('auto_translation_retranslate')->getLinkAttribute('data-recopy-translate'));
     }
 
     public function testNoButtonWithoutAnotherLanguageToCopyFrom(): void
@@ -59,7 +66,7 @@ class RetranslateMenuListenerTest extends TestCase
      * @param list<string>                     $languages
      * @param list<TranslationClientInterface> $clients
      */
-    private function menuAfter(array $languages, string $active, array $clients, bool $copyAccess = true): ItemInterface
+    private function menuAfter(array $languages, string $active, array $clients, bool $copyAccess = true, ?string $default = null): ItemInterface
     {
         $node = new Node();
         $activeVersion = null;
@@ -73,7 +80,7 @@ class RetranslateMenuListenerTest extends TestCase
         }
 
         $menu = (new MenuFactory())->createItem('root');
-        $this->listener($clients, $copyAccess)->onActionMenu(new ConfigureActionMenuEvent(new MenuFactory(), $menu, $activeVersion));
+        $this->listener($clients, $copyAccess, $default)->onActionMenu(new ConfigureActionMenuEvent(new MenuFactory(), $menu, $activeVersion));
 
         return $menu;
     }
@@ -81,13 +88,13 @@ class RetranslateMenuListenerTest extends TestCase
     /**
      * @param list<TranslationClientInterface> $clients
      */
-    private function listener(array $clients, bool $copyAccess): RetranslateMenuListener
+    private function listener(array $clients, bool $copyAccess, ?string $default = null): RetranslateMenuListener
     {
         $messages = $this->createStub(TranslatorInterface::class);
         $messages->method('trans')->willReturnArgument(0);
         $admin = $this->createStub(AdminInterface::class);
         $admin->method('hasAccess')->willReturn($copyAccess);
 
-        return new RetranslateMenuListener(new ClientProvider($clients), $messages, $admin);
+        return new RetranslateMenuListener(new ClientProvider($clients, $default), $messages, $admin);
     }
 }

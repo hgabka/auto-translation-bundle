@@ -6,4 +6,4 @@ flash:
     not_configured: 'A(z) %client% fordítási szolgáltatónak nincs API kulcsa. Az oldal fordítás nélkül lett másolva.'
     queued: 'A másolat elkészült, a fordítást (%client%) a háttérben végzi a rendszer, pár perc múlva frissítsd az oldalt.'
 menu:
-    retranslate: 'Fordítás újra (%client%)'
+    retranslate: 'Fordítás újra'

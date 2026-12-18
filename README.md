@@ -85,7 +85,7 @@ Költség: a szolgáltatók karakter vagy token alapján számláznak. A `Transl
 
 ## A „Fordítás újra” gomb
 
-A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi változata is és a felhasználó másolhat, minden használható szolgáltatóhoz megjelenik egy **„Fordítás újra (DeepL)”** gomb. Ez megnyitja a „Másik nyelvről másolás” ablakot a szolgáltatóval előválasztva (ehhez a `hgabka/node-bundle` ^8.15 kell), ott kiválasztod a forrás nyelvet, és új, lefordított piszkozat készül az oldalból (semmi nem publikálódik). Ugyanez konzolról: `hgabka:auto-translation:copy-page`.
+A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi változata is és a felhasználó másolhat, megjelenik egy **„Fordítás újra”** gomb. Ez megnyitja a „Másik nyelvről másolás” ablakot az alapértelmezett szolgáltatóval előválasztva (ehhez a `hgabka/node-bundle` ^8.15 kell), ott kiválasztod a forrás nyelvet (és ha több szolgáltatód van, szükség esetén a szolgáltatót), és új, lefordított piszkozat készül az oldalból (semmi nem publikálódik). Ugyanez konzolról: `hgabka:auto-translation:copy-page`.
 
 ## Konzolról és a háttérben
 
@@ -111,4 +111,4 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 - A másolás utáni fordítást és mentést a `PageTranslationApplier` végzi, ezt használja a listener, a parancs és a kezelő is.
 
 ### 8.3.0
-- Új: „Fordítás újra” gomb a szerkesztő műveleti menüjében szolgáltatónként (`RetranslateMenuListener`); a `hgabka/node-bundle` ^8.15 előválasztja a szolgáltatót a „Másik nyelvről másolás” ablakban.
+- Új: „Fordítás újra” gomb a szerkesztő műveleti menüjében (`RetranslateMenuListener`); a `hgabka/node-bundle` ^8.15 előválasztja az alapértelmezett szolgáltatót a „Másik nyelvről másolás” ablakban, ahol a szolgáltató cserélhető.
