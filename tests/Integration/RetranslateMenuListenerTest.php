@@ -20,23 +20,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[CoversClass(RetranslateMenuListener::class)]
 class RetranslateMenuListenerTest extends TestCase
 {
-    public function testOneButtonOpensTheCopyWindowWithTheDefaultProviderChosen(): void
+    public function testOneButtonOpensTheTranslateAgainWindow(): void
     {
-        $menu = $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl'), new FakeClient('claude'), new FakeClient('google', configured: false)], default: 'claude');
+        $menu = $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl'), new FakeClient('claude'), new FakeClient('google', configured: false)]);
 
         $this->assertSame(['auto_translation_retranslate'], array_keys($menu->getChildren()));
         $button = $menu->getChild('auto_translation_retranslate');
         $this->assertSame('menu.retranslate', $button->getLabel());
-        $this->assertSame('#recopy', $button->getLinkAttribute('data-target'));
+        $this->assertSame('#retranslate', $button->getLinkAttribute('data-target'));
         $this->assertSame('modal', $button->getLinkAttribute('data-toggle'));
-        $this->assertSame('claude', $button->getLinkAttribute('data-recopy-translate'));
-    }
-
-    public function testWithoutADefaultTheFirstUsableProviderIsChosen(): void
-    {
-        $menu = $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl', configured: false), new FakeClient('claude'), new FakeClient('openai')]);
-
-        $this->assertSame('claude', $menu->getChild('auto_translation_retranslate')->getLinkAttribute('data-recopy-translate'));
     }
 
     public function testNoButtonWithoutAnotherLanguageToCopyFrom(): void

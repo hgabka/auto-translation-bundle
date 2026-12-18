@@ -12,10 +12,9 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The "translate again" button of the page editor: it opens the "copy from another language" window of the node bundle
- * with the default provider chosen (the window lets you change it), which makes a new, translated draft of the page from
- * the other language (nothing is published). It is only there when the window is: the node has another language and the
- * user may copy.
+ * The "translate again" button of the page editor: it opens the "translate again" window of the node bundle, which makes a
+ * new, translated draft of the page from another language (nothing is published). It is only there when the window is:
+ * the node has another language and the user may copy.
  */
 final readonly class RetranslateMenuListener
 {
@@ -54,8 +53,7 @@ final readonly class RetranslateMenuListener
             return;
         }
 
-        // one button: the window has the choice of the provider, the default one (or the first) is chosen in it
-        $default = $this->clients->getDefault()?->getName() ?? (string) array_key_first($options);
+        // one button: it opens the "translate again" window of the node bundle, where the provider is chosen
         $event->getMenu()->addChild('auto_translation_retranslate', [
             'label' => $this->messages->trans('menu.retranslate', [], self::DOMAIN),
             'uri' => '#',
@@ -63,8 +61,7 @@ final readonly class RetranslateMenuListener
                 'class' => 'btn btn-default btn--raise-on-hover',
                 'data-toggle' => 'modal',
                 'data-keyboard' => 'true',
-                'data-target' => '#recopy',
-                'data-recopy-translate' => $default,
+                'data-target' => '#retranslate',
             ],
         ]);
     }
