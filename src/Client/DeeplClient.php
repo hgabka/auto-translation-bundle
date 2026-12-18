@@ -51,7 +51,7 @@ final class DeeplClient extends AbstractClient
             }
 
             $data = $this->requestJson('POST', $this->baseUrl() . '/v2/translate', [
-                'headers' => ['Authorization' => 'DeepL-Auth-Key ' . $this->options['api_key']],
+                'headers' => $this->authHeaders(),
                 'json' => $body,
             ]);
 
@@ -66,6 +66,75 @@ final class DeeplClient extends AbstractClient
         ksort($translated);
 
         return array_values($translated);
+    }
+
+    /**
+     * Creates a glossary of one language pair; its id goes to the "glossary_id" option of the client (DeepL uses a glossary
+     * only for the translations of its own language pair).
+     *
+     * @param array<string, string> $entries source term => target term
+     */
+    public function createGlossary(string $name, string $from, string $to, array $entries): string
+    {
+        $tsv = [];
+        foreach ($entries as $source => $target) {
+            $tsv[] = $source . "\t" . $target;
+        }
+        if ([] === $tsv) {
+            throw new TranslationException('A glossary needs at least one entry.');
+        }
+
+        $data = $this->requestJson('POST', $this->baseUrl() . '/v2/glossaries', [
+            'headers' => $this->authHeaders(),
+            'json' => [
+                'name' => $name,
+                'source_lang' => $this->sourceCode($from),
+                'target_lang' => $this->sourceCode($to),
+                'entries' => implode("\n", $tsv),
+                'entries_format' => 'tsv',
+            ],
+        ]);
+
+        $id = $data['glossary_id'] ?? null;
+        if (!is_string($id) || '' === $id) {
+            throw new TranslationException('DeepL did not return the id of the glossary.');
+        }
+
+        return $id;
+    }
+
+    /**
+     * @return list<array{id: string, name: string, from: string, to: string, entries: int}>
+     */
+    public function listGlossaries(): array
+    {
+        $data = $this->requestJson('GET', $this->baseUrl() . '/v2/glossaries', ['headers' => $this->authHeaders()]);
+
+        $glossaries = [];
+        foreach ($data['glossaries'] ?? [] as $glossary) {
+            $glossaries[] = [
+                'id' => (string) ($glossary['glossary_id'] ?? ''),
+                'name' => (string) ($glossary['name'] ?? ''),
+                'from' => (string) ($glossary['source_lang'] ?? ''),
+                'to' => (string) ($glossary['target_lang'] ?? ''),
+                'entries' => (int) ($glossary['entry_count'] ?? 0),
+            ];
+        }
+
+        return $glossaries;
+    }
+
+    public function deleteGlossary(string $id): void
+    {
+        $this->requestJson('DELETE', $this->baseUrl() . '/v2/glossaries/' . rawurlencode($id), ['headers' => $this->authHeaders()]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function authHeaders(): array
+    {
+        return ['Authorization' => 'DeepL-Auth-Key ' . $this->options['api_key']];
     }
 
     private function baseUrl(): string

@@ -116,6 +116,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['warning' => ['flash.not_configured']], $this->session->getFlashBag()->all());
     }
 
+    public function testTheDefaultProviderIsTheFirstOptionOfTheWindows(): void
+    {
+        $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude'), new FakeClient('openai')], 'claude'));
+
+        $this->assertSame(['claude', 'deepl', 'openai'], array_keys($provider->getOptions()));
+    }
+
+    public function testWithoutADefaultTheOrderOfTheConfigurationStays(): void
+    {
+        $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude')]));
+
+        $this->assertSame(['deepl', 'claude'], array_keys($provider->getOptions()));
+    }
+
     public function testTheOptionsOfTheAdminAreOnlyTheUsableProviders(): void
     {
         $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude', configured: false)]));

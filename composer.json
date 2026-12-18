@@ -36,10 +36,12 @@
         "hgabka/seo-bundle": "^8.11.1",
         "doctrine/doctrine-bundle": "^3.4",
         "symfony/messenger": "*",
-        "phpstan/phpstan": "^2.1"
+        "phpstan/phpstan": "^2.1",
+        "knplabs/knp-menu": "^3.8",
+        "sonata-project/admin-bundle": "^4.46"
     },
     "suggest": {
-        "hgabka/node-bundle": "^8.14 (the \"copy and translate\" of the page copy)",
+        "hgabka/node-bundle": "^8.15 (the \"copy and translate\" of the page copy and the \"translate again\" window)",
         "hgabka/pagepart-bundle": "Translates the page parts of a page"
     },
     "autoload": {

@@ -16,8 +16,15 @@ final readonly class CopyTranslationProvider implements CopyTranslationProviderI
 
     public function getOptions(): array
     {
+        $clients = $this->clients->all();
+        // the windows choose the first one: that is the default provider
+        $default = $this->clients->getDefault()?->getName();
+        if (null !== $default && isset($clients[$default])) {
+            $clients = [$default => $clients[$default]] + $clients;
+        }
+
         $options = [];
-        foreach ($this->clients->all() as $name => $client) {
+        foreach ($clients as $name => $client) {
             $options[$name] = $client->getLabel();
         }
 
