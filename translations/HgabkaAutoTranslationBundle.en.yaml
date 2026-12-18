@@ -4,3 +4,4 @@ flash:
     unknown_client: 'Unknown translation provider: %client%. The page was copied without translation.'
     unsupported_language: '%client% does not support this language: %language%. The page was copied without translation.'
     not_configured: 'The translation provider %client% has no API key. The page was copied without translation.'
+    queued: 'The copy is ready, the translation (%client%) is done in the background: reload the page in a few minutes.'

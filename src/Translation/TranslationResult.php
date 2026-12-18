@@ -23,6 +23,8 @@ final readonly class TranslationResult
          * @var list<object>
          */
         public array $objects = [],
+        /** the texts taken from the translation memory (they were not sent to the provider, nor paid) */
+        public int $fromMemory = 0,
     ) {
     }
 }

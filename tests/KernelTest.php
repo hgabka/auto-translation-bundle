@@ -3,6 +3,7 @@
 namespace Hgabka\AutoTranslationBundle\Tests;
 
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -81,6 +82,23 @@ class KernelTest extends TestCase
         $list = new CommandTester((new Application($kernel))->find('hgabka:auto-translation:clients'));
         $list->execute([]);
         $this->assertStringContainsString('no (no API key)', $list->getDisplay());
+    }
+
+    public function testTheTranslationMemoryIsOnByDefaultAndCanBeTurnedOff(): void
+    {
+        $config = ['default_client' => 'deepl', 'clients' => ['deepl' => ['api_key' => 'k']]];
+
+        // one answer only: the second translation of the same text must come from the memory
+        $kernel = $this->kernel($config + ['memory' => ['pool' => 'cache.app']], answers: [['translations' => [['text' => 'Hi']]]]);
+        $kernel->boot();
+        $this->translator($kernel)->translateText('Szia', 'en', 'hu');
+        $this->assertSame('Hi', $this->translator($kernel)->translateText('Szia', 'en', 'hu'));
+
+        $off = $this->kernel($config + ['memory' => ['enabled' => false]], answers: [['translations' => [['text' => 'Hi']]]]);
+        $off->boot();
+        $this->translator($off)->translateText('Szia', 'en', 'hu');
+        $this->expectException(TranslationException::class);
+        $this->translator($off)->translateText('Szia', 'en', 'hu');
     }
 
     public function testTheCommandsAreRegisteredByTheirAttributes(): void

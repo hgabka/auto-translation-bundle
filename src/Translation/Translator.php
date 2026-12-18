@@ -8,6 +8,7 @@ use Hgabka\AutoTranslationBundle\Event\AfterTranslateEvent;
 use Hgabka\AutoTranslationBundle\Event\BeforeTranslateEvent;
 use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Format;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -26,6 +27,8 @@ final readonly class Translator
         #[AutowireIterator('hgabka_auto_translation.object_translator')]
         private iterable $objectTranslators,
         private EventDispatcherInterface $dispatcher,
+        private ?CacheItemPoolInterface $memory = null,
+        private int $memoryLifetime = 2592000,
     ) {
     }
 
@@ -75,13 +78,35 @@ final readonly class Translator
         $translated = 0;
         $skipped = 0;
         $characters = 0;
+        $fromMemory = 0;
         $objects = [];
         foreach ($groups as $format => $byText) {
+            $format = Format::from((string) $format);
             $texts = array_map('strval', array_keys($byText));
-            $results = $provider->translate($texts, $from, $to, Format::from($format));
-            foreach ($texts as $position => $text) {
-                $characters += mb_strlen($text);
-                $result = $results[$position] ?? '';
+
+            // what was translated before (the same provider, languages and format) is not paid again
+            $answers = [];
+            $missing = [];
+            foreach ($texts as $text) {
+                $remembered = $this->remembered($provider, $from, $to, $format, $text);
+                if (null !== $remembered) {
+                    $answers[$text] = $remembered;
+                    ++$fromMemory;
+                } else {
+                    $missing[] = $text;
+                }
+            }
+            if ([] !== $missing) {
+                $results = $provider->translate($missing, $from, $to, $format);
+                foreach ($missing as $position => $text) {
+                    $characters += mb_strlen($text);
+                    $answers[$text] = $results[$position] ?? '';
+                    $this->remember($provider, $from, $to, $format, $text, $answers[$text]);
+                }
+            }
+
+            foreach ($texts as $text) {
+                $result = $answers[$text];
                 foreach ($byText[$text] as $segment) {
                     // an empty answer for a text would blank the field
                     if ('' === trim($result)) {
@@ -98,7 +123,7 @@ final readonly class Translator
             }
         }
 
-        return new TranslationResult($provider->getName(), $from, $to, count($segments), $translated, $skipped, $characters, array_values($objects));
+        return new TranslationResult($provider->getName(), $from, $to, count($segments), $translated, $skipped, $characters, array_values($objects), $fromMemory);
     }
 
     /**
@@ -128,6 +153,32 @@ final readonly class Translator
         }
 
         return $segments;
+    }
+
+    private function memoryKey(TranslationClientInterface $provider, ?string $from, string $to, Format $format, string $text): string
+    {
+        return 'hgabka_translation.' . hash('sha256', implode("\0", [$provider->getName(), $from ?? '', $to, $format->value, $text]));
+    }
+
+    private function remembered(TranslationClientInterface $provider, ?string $from, string $to, Format $format, string $text): ?string
+    {
+        if (null === $this->memory) {
+            return null;
+        }
+        $item = $this->memory->getItem($this->memoryKey($provider, $from, $to, $format, $text));
+
+        return $item->isHit() && is_string($item->get()) ? $item->get() : null;
+    }
+
+    private function remember(TranslationClientInterface $provider, ?string $from, string $to, Format $format, string $text, string $translation): void
+    {
+        // an empty answer is no translation: it is not worth remembering
+        if (null === $this->memory || '' === trim($translation)) {
+            return;
+        }
+        $item = $this->memory->getItem($this->memoryKey($provider, $from, $to, $format, $text));
+        $item->set($translation)->expiresAfter($this->memoryLifetime);
+        $this->memory->save($item);
     }
 
     private function provider(?string $name): TranslationClientInterface

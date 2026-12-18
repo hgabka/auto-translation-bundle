@@ -123,6 +123,36 @@ class ClientsTest extends TestCase
         $this->assertSame(['strings' => ['Szia', '<b>Világ</b>']], json_decode($body['messages'][0]['content'], true));
     }
 
+    public function testTheTermsToKeepGoToTheLanguageModelsInThePrompt(): void
+    {
+        $answer = ['content' => [['type' => 'text', 'text' => '{"translations": ["Symfony app"]}']]];
+        $client = new ClaudeClient($this->http([$answer]), ['api_key' => 'k', 'keep' => ['Symfony', 'Ibexa']]);
+
+        $client->translate(['Symfony alkalmazás'], 'hu', 'en');
+
+        $system = json_decode($this->requests[0]['options']['body'], true)['system'];
+        $this->assertStringContainsString('Never translate these terms, keep them exactly as they are: "Symfony", "Ibexa".', $system);
+    }
+
+    public function testNoTermsNoSentenceInThePrompt(): void
+    {
+        $answer = ['choices' => [['message' => ['content' => '{"translations": ["a"]}'], 'finish_reason' => 'stop']]];
+        $client = new OpenAiClient($this->http([$answer]), ['api_key' => 'k', 'model' => 'm', 'keep' => []]);
+
+        $client->translate(['a'], null, 'en');
+
+        $this->assertStringNotContainsString('Never translate', json_decode($this->requests[0]['options']['body'], true)['messages'][0]['content']);
+    }
+
+    public function testDeeplGetsTheGlossary(): void
+    {
+        $client = new DeeplClient($this->http([['translations' => [['text' => 'x']]]]), ['api_key' => 'k', 'glossary_id' => 'abc-123']);
+
+        $client->translate(['a'], 'hu', 'en');
+
+        $this->assertSame('abc-123', json_decode($this->requests[0]['options']['body'], true)['glossary_id']);
+    }
+
     public function testClaudeAnswerInACodeBlockIsAccepted(): void
     {
         $answer = ['content' => [['type' => 'text', 'text' => "```json\n{\"translations\": [\"Hi\"]}\n```"]]];
