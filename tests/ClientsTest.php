@@ -14,6 +14,8 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
+use const JSON_THROW_ON_ERROR;
+
 #[CoversClass(AbstractClient::class)]
 #[CoversClass(DeeplClient::class)]
 #[CoversClass(GoogleClient::class)]
@@ -211,7 +213,7 @@ class ClientsTest extends TestCase
         return new MockHttpClient(function (string $method, string $url, array $options) use (&$queue): MockResponse {
             $this->requests[] = ['method' => $method, 'url' => $url, 'options' => $options];
 
-            return new MockResponse(json_encode(array_shift($queue) ?? []));
+            return new MockResponse(json_encode(array_shift($queue) ?? [], JSON_THROW_ON_ERROR));
         });
     }
 }

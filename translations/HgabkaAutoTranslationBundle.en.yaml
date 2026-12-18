@@ -1,0 +1,5 @@
+flash:
+    translated: 'The copy was translated (%client%, %count% texts, %characters% characters). It is worth reviewing before you publish it.'
+    failed: 'The page was copied, but the translation failed (%client%): %message%'
+    unknown_client: 'Unknown translation provider: %client%. The page was copied without translation.'
+    unsupported_language: '%client% does not support this language: %language%. The page was copied without translation.'

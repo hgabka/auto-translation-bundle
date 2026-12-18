@@ -1,0 +1,211 @@
+<?php
+
+namespace Hgabka\AutoTranslationBundle\Tests\Integration;
+
+use Doctrine\ORM\EntityManagerInterface;
+use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\Client\TranslationClientInterface;
+use Hgabka\AutoTranslationBundle\Exception\TranslationException;
+use Hgabka\AutoTranslationBundle\Format;
+use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslateListener;
+use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslationProvider;
+use Hgabka\AutoTranslationBundle\Tests\FakeClient;
+use Hgabka\AutoTranslationBundle\Translation\MappedObjectTranslator;
+use Hgabka\AutoTranslationBundle\Translation\Translator;
+use Hgabka\NodeBundle\Entity\Node;
+use Hgabka\NodeBundle\Entity\NodeTranslation;
+use Hgabka\NodeBundle\Entity\NodeVersion;
+use Hgabka\NodeBundle\Event\CopyPageTranslationNodeEvent;
+use Hgabka\NodeBundle\Event\RecopyPageTranslationNodeEvent;
+use Hgabka\UtilsBundle\Helper\SlugifierInterface;
+use LogicException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Session\Session;
+use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+#[CoversClass(CopyTranslateListener::class)]
+#[CoversClass(CopyTranslationProvider::class)]
+class CopyTranslateListenerTest extends TestCase
+{
+    private Session $session;
+
+    public function testTheCopyIsTranslatedAndTheNewTranslationGetsTheTranslatedAddress(): void
+    {
+        $event = $this->copyEvent();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->once())->method('flush');
+
+        $this->listener($em, [new FakeClient()], ['translate' => 'fake'])->onCopy($event);
+
+        $this->assertSame('[en]Cím', $event->getPage()->getTitle());
+        $this->assertSame('[en]Cím', $event->getNodeTranslation()->getTitle());
+        $this->assertSame('slug-[en]Cím', $event->getNodeTranslation()->getSlug());
+        $this->assertSame(['success' => ['flash.translated']], $this->session->getFlashBag()->all());
+    }
+
+    public function testARecopyTranslatesTheDraftOnly(): void
+    {
+        $event = $this->recopyEvent();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->once())->method('flush');
+
+        $this->listener($em, [new FakeClient()], ['translate' => 'fake'], post: true)->onRecopy($event);
+
+        $this->assertSame('[en]Cím', $event->getPage()->getTitle());
+        $this->assertSame('Régi cím', $event->getNodeTranslation()->getTitle());
+        $this->assertSame('regi-cim', $event->getNodeTranslation()->getSlug());
+    }
+
+    public function testWithoutTheParameterNothingHappens(): void
+    {
+        $event = $this->copyEvent();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->never())->method('flush');
+        $client = new FakeClient();
+
+        $this->listener($em, [$client], [])->onCopy($event);
+
+        $this->assertSame('Cím', $event->getPage()->getTitle());
+        $this->assertSame([], $client->calls);
+        $this->assertSame([], $this->session->getFlashBag()->all());
+    }
+
+    public function testUnknownProviderLeavesTheCopyAndWarns(): void
+    {
+        $event = $this->copyEvent();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->never())->method('flush');
+
+        $this->listener($em, [new FakeClient()], ['translate' => 'nope'])->onCopy($event);
+
+        $this->assertSame('Cím', $event->getPage()->getTitle());
+        $this->assertSame(['warning' => ['flash.unknown_client']], $this->session->getFlashBag()->all());
+    }
+
+    public function testAnUnsupportedLanguageLeavesTheCopyAndWarns(): void
+    {
+        $client = new class implements TranslationClientInterface {
+            public function getName(): string
+            {
+                return 'fake';
+            }
+
+            public function getLabel(): string
+            {
+                return 'Fake';
+            }
+
+            public function supportsLanguage(string $locale): bool
+            {
+                return 'en' !== $locale;
+            }
+
+            public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
+            {
+                throw new LogicException('must not be called');
+            }
+        };
+        $event = $this->copyEvent();
+
+        $this->listener($this->createStub(EntityManagerInterface::class), [$client], ['translate' => 'fake'])->onCopy($event);
+
+        $this->assertSame(['warning' => ['flash.unsupported_language']], $this->session->getFlashBag()->all());
+    }
+
+    public function testAFailingTranslationNeverFailsTheCopy(): void
+    {
+        $client = new class implements TranslationClientInterface {
+            public function getName(): string
+            {
+                return 'fake';
+            }
+
+            public function getLabel(): string
+            {
+                return 'Fake';
+            }
+
+            public function supportsLanguage(string $locale): bool
+            {
+                return true;
+            }
+
+            public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
+            {
+                throw new TranslationException('quota exceeded');
+            }
+        };
+        $event = $this->copyEvent();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->never())->method('flush');
+
+        $this->listener($em, [$client], ['translate' => 'fake'])->onCopy($event);
+
+        $this->assertSame('Cím', $event->getPage()->getTitle());
+        $this->assertSame(['error' => ['flash.failed']], $this->session->getFlashBag()->all());
+    }
+
+    public function testTheProvidersAreTheOptionsOfTheAdmin(): void
+    {
+        $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude')]));
+
+        $this->assertSame(['deepl' => 'Deepl', 'claude' => 'Claude'], $provider->getOptions());
+    }
+
+    /**
+     * @param list<TranslationClientInterface> $clients
+     * @param array<string, string>            $parameters
+     */
+    private function listener(EntityManagerInterface $em, array $clients, array $parameters, bool $post = false): CopyTranslateListener
+    {
+        $this->session = new Session(new MockArraySessionStorage());
+        $request = $post ? new Request(request: $parameters) : new Request($parameters);
+        $request->setSession($this->session);
+        $requests = new RequestStack();
+        $requests->push($request);
+
+        $messages = $this->createStub(TranslatorInterface::class);
+        $messages->method('trans')->willReturnArgument(0);
+        $slugifier = $this->createStub(SlugifierInterface::class);
+        $slugifier->method('slugify')->willReturnCallback(static fn (?string $text): string => 'slug-' . $text);
+
+        return new CopyTranslateListener(
+            new Translator(new ClientProvider($clients), [new MappedObjectTranslator(['Hgabka\NodeBundle\Entity\AbstractPage' => ['title' => 'text']])], new EventDispatcher()),
+            new ClientProvider($clients),
+            $em,
+            $requests,
+            $messages,
+            $slugifier,
+        );
+    }
+
+    private function copyEvent(): CopyPageTranslationNodeEvent
+    {
+        return new CopyPageTranslationNodeEvent(...$this->eventArguments(false));
+    }
+
+    private function recopyEvent(): RecopyPageTranslationNodeEvent
+    {
+        return new RecopyPageTranslationNodeEvent(...$this->eventArguments(true));
+    }
+
+    /**
+     * @return array{Node, NodeTranslation, NodeVersion, PageWithParts, NodeTranslation, NodeVersion, PageWithParts, string}
+     */
+    private function eventArguments(bool $recopy): array
+    {
+        $page = new PageWithParts();
+        $page->setTitle('Cím');
+        $original = new PageWithParts(8);
+        $original->setTitle('Cím');
+
+        $translation = (new NodeTranslation())->setLang('en')->setTitle($recopy ? 'Régi cím' : 'Cím')->setSlug($recopy ? 'regi-cim' : 'cim');
+
+        return [new Node(), $translation, new NodeVersion(), $page, (new NodeTranslation())->setLang('hu'), new NodeVersion(), $original, 'hu'];
+    }
+}

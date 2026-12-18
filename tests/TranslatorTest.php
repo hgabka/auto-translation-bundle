@@ -145,6 +145,10 @@ class TranslatorTest extends TestCase
 
             public function extract(object $object): iterable
             {
+                if (!$object instanceof Article) {
+                    return;
+                }
+
                 yield new Segment('extra', Format::Text, static function (string $translated) use ($object): void {
                     $object->slug = $translated;
                 });
@@ -155,6 +159,55 @@ class TranslatorTest extends TestCase
 
         $this->assertSame('[en]Title', $article->title);
         $this->assertSame('[en]extra', $article->slug);
+    }
+
+    public function testTheObjectsOfAMarkedCollectionAreTranslatedToo(): void
+    {
+        $first = new Entry('One');
+        $second = new Entry('Two');
+        $other = new Entry('Untouched');
+        $timeline = new Timeline('Timeline', new \Doctrine\Common\Collections\ArrayCollection([$first, $second]), [$other]);
+
+        $result = $this->translator()->translate($timeline, 'en');
+
+        $this->assertSame('[en]Timeline', $timeline->heading);
+        $this->assertSame('[en]One', $first->title);
+        $this->assertSame('[en]Two', $second->title);
+        $this->assertSame('keep', $first->code);
+        $this->assertSame('Untouched', $other->title, 'a collection that is not marked is left alone');
+        $this->assertSame(3, $result->translated);
+    }
+
+    public function testACollectionCanBeMarkedInTheConfigurationToo(): void
+    {
+        $entry = new Entry('One');
+        $timeline = new Timeline('Timeline', [], [$entry]);
+        $translator = $this->translator([new MappedObjectTranslator([Timeline::class => ['others' => 'collection']])]);
+
+        $translator->translate($timeline, 'en');
+
+        $this->assertSame('[en]One', $entry->title);
+        $this->assertSame('[en]Timeline', $timeline->heading, 'the configuration adds to the attributes');
+    }
+
+    public function testEmptyAndNonObjectCollectionItemsAreSkipped(): void
+    {
+        $timeline = new Timeline('T', [null, 'text', 5], null);
+
+        $result = $this->translator()->translate($timeline, 'en');
+
+        $this->assertSame(1, $result->translated);
+    }
+
+    public function testASharedEntryIsTranslatedOnce(): void
+    {
+        $shared = new Entry('Shared');
+        $timeline = new Timeline(null, [$shared, $shared]);
+
+        $result = $this->translator()->translate($timeline, 'en');
+
+        $this->assertSame('[en]Shared', $shared->title);
+        $this->assertSame(1, $result->segments);
     }
 
     public function testCyclesAreNotFollowedTwice(): void

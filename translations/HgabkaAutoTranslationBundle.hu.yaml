@@ -1,0 +1,5 @@
+flash:
+    translated: 'A másolat le lett fordítva (%client%, %count% szöveg, %characters% karakter). Mentés előtt érdemes átnézni.'
+    failed: 'Az oldal le lett másolva, de a fordítás nem sikerült (%client%): %message%'
+    unknown_client: 'Ismeretlen fordítási szolgáltató: %client%. Az oldal fordítás nélkül lett másolva.'
+    unsupported_language: '%client% nem támogatja ezt a nyelvet: %language%. Az oldal fordítás nélkül lett másolva.'

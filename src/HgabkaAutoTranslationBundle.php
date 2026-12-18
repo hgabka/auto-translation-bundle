@@ -14,6 +14,8 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
+use const ARRAY_FILTER_USE_KEY;
+
 class HgabkaAutoTranslationBundle extends AbstractBundle
 {
     /** the built in providers: the name in the configuration => the class */
@@ -24,7 +26,26 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         'openai' => OpenAiClient::class,
     ];
 
+    /** the texts of the classes of the other hgabka bundles; the "objects" configuration extends and overrides them */
+    private const array DEFAULT_OBJECTS = [
+        'Hgabka\\NodeBundle\\Entity\\AbstractPage' => ['title' => 'text', 'pageTitle' => 'text'],
+        'Hgabka\\PagePartBundle\\Entity\\TextPagePart' => ['content' => 'html'],
+        'Hgabka\\PagePartBundle\\Entity\\IntroTextPagePart' => ['content' => 'html'],
+        'Hgabka\\PagePartBundle\\Entity\\HeaderPagePart' => ['title' => 'text'],
+        'Hgabka\\PagePartBundle\\Entity\\ButtonPagePart' => ['linkText' => 'text'],
+        'Hgabka\\PagePartBundle\\Entity\\LinkPagePart' => ['text' => 'text'],
+        'Hgabka\\PagePartBundle\\Entity\\ImagePagePart' => ['caption' => 'text', 'altText' => 'text'],
+    ];
+
     protected string $extensionAlias = 'hgabka_auto_translation';
+
+    /**
+     * @return array<class-string, array<string, string>> the texts of the installed hgabka bundles
+     */
+    public static function defaultObjects(): array
+    {
+        return array_filter(self::DEFAULT_OBJECTS, class_exists(...), ARRAY_FILTER_USE_KEY);
+    }
 
     public function configure(DefinitionConfigurator $definition): void
     {
@@ -35,11 +56,11 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
             ->defaultNull()
         ;
         $root->arrayNode('objects')
-            ->info('Translatable properties of classes that cannot carry the #[Translate] attribute: class => [property => text|html]')
+            ->info('Translatable properties of classes that cannot carry the #[Translate] attribute: class => [property => text|html|collection]')
             ->useAttributeAsKey('class')
             ->arrayPrototype()
                 ->useAttributeAsKey('property')
-                ->enumPrototype()->values(['text', 'html'])->end()
+                ->enumPrototype()->values(['text', 'html', 'collection'])->end()
             ->end()
             ->defaultValue([])
         ;
@@ -76,10 +97,20 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
     {
         $container->parameters()
             ->set('hgabka_auto_translation.default_client', $config['default_client'])
-            ->set('hgabka_auto_translation.objects', $config['objects'])
+            ->set('hgabka_auto_translation.objects', array_replace(self::defaultObjects(), $config['objects']))
         ;
 
         $container->import('../config/services.php');
+        // the integrations need Doctrine and the bundles they are made for (the extensions are not known here, the bundles are)
+        $registered = $builder->hasParameter('kernel.bundles') ? $builder->getParameter('kernel.bundles') : [];
+        $bundles = is_array($registered) ? $registered : [];
+        $doctrine = isset($bundles['DoctrineBundle']);
+        if ($doctrine && isset($bundles['HgabkaPagePartBundle'])) {
+            $container->import('../config/pagepart.php');
+        }
+        if ($doctrine && isset($bundles['HgabkaNodeBundle'])) {
+            $container->import('../config/node.php');
+        }
 
         // only the configured providers exist
         $services = $container->services();

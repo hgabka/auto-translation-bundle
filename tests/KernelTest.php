@@ -38,7 +38,7 @@ class KernelTest extends TestCase
         $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => 'k'], 'claude' => ['api_key' => 'c']]]);
         $kernel->boot();
 
-        $this->assertSame(['claude', 'deepl'], $this->sorted(array_keys($kernel->getContainer()->get('test_clients')->all())));
+        $this->assertSame(['claude', 'deepl'], $this->sorted(array_map(strval(...), array_keys($this->clients($kernel)->all()))));
     }
 
     public function testACustomProviderIsRegisteredByAutoconfiguration(): void
@@ -46,7 +46,7 @@ class KernelTest extends TestCase
         $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => 'k']]], custom: true);
         $kernel->boot();
 
-        $this->assertSame(['deepl', 'fake'], $this->sorted(array_keys($kernel->getContainer()->get('test_clients')->all())));
+        $this->assertSame(['deepl', 'fake'], $this->sorted(array_map(strval(...), array_keys($this->clients($kernel)->all()))));
     }
 
     public function testTranslatesThroughTheConfiguredProviderAndMappedClasses(): void
@@ -58,7 +58,7 @@ class KernelTest extends TestCase
         $kernel->boot();
         $plain = new Plain();
 
-        $kernel->getContainer()->get('test_translator')->translate($plain, 'en', 'hu');
+        $this->translator($kernel)->translate($plain, 'en', 'hu');
 
         $this->assertSame('Hi', $plain->headline);
         $this->assertSame('Note', $plain->note);
@@ -89,6 +89,22 @@ class KernelTest extends TestCase
 
         $this->assertSame(1, $translate->getStatusCode());
         $this->assertStringContainsString('not reachable', $translate->getDisplay());
+    }
+
+    private function clients(Kernel $kernel): ClientProvider
+    {
+        $clients = $kernel->getContainer()->get('test_clients');
+        $this->assertInstanceOf(ClientProvider::class, $clients);
+
+        return $clients;
+    }
+
+    private function translator(Kernel $kernel): Translator
+    {
+        $translator = $kernel->getContainer()->get('test_translator');
+        $this->assertInstanceOf(Translator::class, $translator);
+
+        return $translator;
     }
 
     /**

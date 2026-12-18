@@ -3,6 +3,7 @@
 namespace Hgabka\AutoTranslationBundle\Translation;
 
 use Hgabka\AutoTranslationBundle\Attribute\Translate;
+use Hgabka\AutoTranslationBundle\Attribute\TranslateCollection;
 use Hgabka\AutoTranslationBundle\Format;
 use ReflectionClass;
 use ReflectionProperty;
@@ -14,11 +15,11 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class MappedObjectTranslator implements ObjectTranslatorInterface
 {
-    /** @var array<class-string, list<array{ReflectionProperty, Format}>> */
+    /** @var array<class-string, list<array{ReflectionProperty, null|Format}>> null: the property holds other objects */
     private array $cache = [];
 
     /**
-     * @param array<class-string, array<string, string>> $configured property => "text" or "html", by class
+     * @param array<class-string, array<string, string>> $configured property => "text", "html" or "collection" (other objects), by class
      */
     public function __construct(
         #[Autowire('%hgabka_auto_translation.objects%')]
@@ -38,6 +39,16 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
                 continue;
             }
             $value = $property->getValue($object);
+            if (null === $format) {
+                // the objects of a collection are translated on their own
+                foreach (is_iterable($value) ? $value : [] as $item) {
+                    if (is_object($item)) {
+                        yield $item;
+                    }
+                }
+
+                continue;
+            }
             if (!is_string($value) || '' === trim($value)) {
                 continue;
             }
@@ -51,7 +62,7 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
     /**
      * @param class-string $class
      *
-     * @return list<array{ReflectionProperty, Format}>
+     * @return list<array{ReflectionProperty, null|Format}>
      */
     private function fields(string $class): array
     {
@@ -68,6 +79,9 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
                 foreach ($property->getAttributes(Translate::class) as $attribute) {
                     $fields[$property->getName()] = [$property, $attribute->newInstance()->format];
                 }
+                if ([] !== $property->getAttributes(TranslateCollection::class)) {
+                    $fields[$property->getName()] = [$property, null];
+                }
             }
         }
 
@@ -78,7 +92,7 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
             foreach ($properties as $name => $format) {
                 $property = $this->findProperty($class, $name);
                 if (null !== $property) {
-                    $fields[$name] = [$property, Format::from($format)];
+                    $fields[$name] = [$property, 'collection' === $format ? null : Format::from($format)];
                 }
             }
         }
@@ -86,6 +100,9 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
         return $this->cache[$class] = array_values($fields);
     }
 
+    /**
+     * @param class-string $class
+     */
     private function findProperty(string $class, string $name): ?ReflectionProperty
     {
         for ($reflection = new ReflectionClass($class); false !== $reflection; $reflection = $reflection->getParentClass()) {

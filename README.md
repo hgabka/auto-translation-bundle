@@ -1,0 +1,75 @@
+# hgabka/auto-translation-bundle
+
+Tartalom gépi fordítása DeepL, Google Cloud Translation, Claude vagy OpenAI szolgáltatóval. A szolgáltatók és az, hogy egy osztály mely mezői fordíthatók, bővíthető. A node-bundle-lel együtt a „Másolás és fordítás” gombot adja az oldalak másolásához egy másik nyelvből.
+
+```yaml
+# config/packages/hgabka_auto_translation.yaml
+hgabka_auto_translation:
+    default_client: deepl            # üresen: az egyetlen beállított szolgáltató
+    clients:
+        deepl:
+            api_key: '%env(DEEPL_API_KEY)%'      # a ":fx"-re végződő kulcs az ingyenes API-t használja
+            formality: prefer_more               # opcionális
+        google:
+            api_key: '%env(GOOGLE_TRANSLATE_API_KEY)%'
+        claude:
+            api_key: '%env(ANTHROPIC_API_KEY)%'
+            model: claude-haiku-5-5              # ez az alapértelmezés
+            instructions: 'Formal tone, keep product names as they are.'
+        openai:
+            api_key: '%env(OPENAI_API_KEY)%'
+            model: '%env(OPENAI_MODEL)%'         # kötelező
+    objects:                                     # lásd lent
+        App\Entity\Project: { summary: text, description: html }
+```
+
+Csak a megadott szolgáltatók léteznek. Mindegyiknél megadható még a `base_url` (proxy vagy kompatibilis szolgáltatás), a `timeout` és a `locale_map` (az alkalmazás nyelve => a szolgáltató kódja, pl. `en: EN-US`). A DeepL alapból `en` => `EN-GB`, `pt` => `PT-PT`.
+
+Kipróbálás: `bin/console hgabka:auto-translation:translate "Szia világ" en --from=hu --client=deepl`, a beállított szolgáltatók listája: `bin/console hgabka:auto-translation:clients`.
+
+## Mit fordít
+
+Egy objektum (oldal, pagepart, bármely entitás) fordítható szövegei háromféleképp adhatók meg, és mind együtt érvényes:
+
+```php
+use Hgabka\AutoTranslationBundle\Attribute\Translate;
+use Hgabka\AutoTranslationBundle\Format;
+
+class Project
+{
+    #[Translate]                      // sima szöveg
+    private ?string $summary = null;
+
+    #[Translate(Format::Html)]        // a HTML jelölők érintetlenek maradnak
+    private ?string $description = null;
+}
+```
+
+- a `#[Translate]` attribútum a saját osztályokon;
+- az `objects` beállítás (osztály => mező => `text` vagy `html`) azokra az osztályokra, amelyekre nem tehető attribútum; az alosztályokra is vonatkozik. A hgabka bundle-ök osztályai alapból benne vannak: `AbstractPage` (`title`, `pageTitle`), `TextPagePart`, `IntroTextPagePart`, `HeaderPagePart`, `ButtonPagePart`, `LinkPagePart`, `ImagePagePart`;
+- gyűjtemények: a `#[TranslateCollection]` attribútum (vagy az `objects` beállításban a `collection` érték) egy olyan property-t jelöl, amely további objektumokat tartalmaz (egy pagepart elemei); az elemeket a saját `#[Translate]` mezőik szerint fordítja. Fontos: a pagepart másolásakor (`copyPageParts`) sima `clone` készül, ezért az elemeket tartalmazó pagepart-oknak a `DeepCloneInterface::deepClone()`-ban le kell másolniuk az elemeket is, különben a másolat és az eredeti ugyanazt a gyűjteményt osztaná, és a fordítás az eredetit írná át;
+- saját `ObjectTranslatorInterface` implementáció (autokonfigurációval regisztrálódik): olyan mezőkre, amit az előző kettő nem ír le (JSON mező, gyűjtemény, számított érték). Az `extract()` szegmenseket és további objektumokat is visszaadhat (egy oldal pagepart-jai, egy gyűjtemény elemei), azokat ugyanígy lefordítja.
+
+```php
+$result = $translator->translate($project, to: 'en', from: 'hu', client: 'deepl');   // helyben módosít, a mentés a hívóé
+// $result->translated, ->skipped, ->characters
+```
+
+Nem készül XML vagy más közbülső formátum: egy objektum szövegei egyszerű szöveglistaként mennek a szolgáltatóhoz (`text` vagy `html` jelzéssel), a fordítás pedig ugyanabban a sorrendben jön vissza, és a `Segment` visszaírja a mezőbe.
+
+A fordítás formátumonként (text/html) csoportosít, ugyanazt a szöveget csak egyszer küldi el, és az üres választ nem írja a mezőbe. A `BeforeTranslateEvent` a szegmenseket szűrni engedi (pl. ami nem fordítandó), az `AfterTranslateEvent` az eredményt adja.
+
+## Saját szolgáltató
+
+Elég implementálni a `TranslationClientInterface`-t: autokonfigurációval megjelenik a listában és a felületen. A `translate(array $texts, ?string $from, string $to, Format $format)` a szövegek fordításait adja vissza, ugyanabban a sorrendben.
+
+## Másolás és fordítás (node-bundle)
+
+Ha a `hgabka/node-bundle` (^8.14) és a Doctrine is telepítve van, a le nem fordított oldal képernyőjén minden szolgáltatóhoz megjelenik a „Másolás és fordítás (DeepL)” link, a „Másolás másik nyelvről” ablakban pedig egy választó. Az oldal és minden pagepart-ja (minden contextben) lefordítva kerül a szerkesztő elé, az új nyelvi változat címe és slugja is a fordított címből jön. Ha a fordítás nem sikerül (kvóta, hiba, nem támogatott nyelv), az oldal fordítás nélkül lemásolódik, és üzenetet kap a szerkesztő. A fordítás mindig piszkozat: érdemes átnézni, mielőtt publikálod.
+
+Költség: a szolgáltatók karakter vagy token alapján számláznak. A `TranslationResult::$characters` az elküldött karakterek száma, a siker üzenet is kiírja.
+
+## Tudnivalók
+
+- A Claude kliens az Anthropic Messages API `2026-10-21` verzióját használja, és nem küld `temperature`/`top_p`/`top_k` paramétert (az új verzió elutasítja). A nagy lista darabokban megy, a válasznak pontosan annyi szöveget kell tartalmaznia, mint a kérésnek, különben hiba (nincs csendes eltolódás).
+- Az SEO adatok (meta cím és leírás) külön entitások: ha fordítani kell őket, az `objects` beállítással vagy egy `ObjectTranslatorInterface`-szel adhatók hozzá.

@@ -2,34 +2,168 @@
     "name": "hgabka/auto-translation-bundle",
     "type": "symfony-bundle",
     "description": "Automatic translation of content through DeepL, Google, Claude or OpenAI, with extensible field and object translators",
-    "keywords": ["translation", "deepl", "google translate", "claude", "openai", "symfony"],
+    "keywords": [
+        "translation",
+        "deepl",
+        "google translate",
+        "claude",
+        "openai",
+        "symfony"
+    ],
     "homepage": "https://github.com/hgabka/auto-translation-bundle",
     "license": "MIT",
     "authors": [
-        {"name": "Gabe", "email": "hgabka@gmail.com", "role": "Developer"}
+        {
+            "name": "Gabe",
+            "email": "hgabka@gmail.com",
+            "role": "Developer"
+        }
     ],
     "require": {
         "php": "^8.4",
         "symfony/console": "^7.3|^8.0",
         "symfony/event-dispatcher": "^7.3|^8.0",
         "symfony/framework-bundle": "^7.3|^8.0",
-        "symfony/http-client": "^7.3|^8.0"
+        "symfony/http-client": "^7.3|^8.0",
+        "symfony/translation-contracts": "^3.6",
+        "symfony/yaml": "^7.3|^8.0"
     },
     "require-dev": {
-        "phpunit/phpunit": "^11.0|^12.0|^13.0"
+        "phpunit/phpunit": "^11.0|^12.0|^13.0",
+        "hgabka/node-bundle": "@dev",
+        "hgabka/pagepart-bundle": "@dev",
+        "gedmo/doctrine-extensions": "^3.22"
     },
     "suggest": {
-        "hgabka/node-bundle": "Copy a page into another language with the translation (copy and translate)",
+        "hgabka/node-bundle": "^8.14 (the \"copy and translate\" of the page copy)",
         "hgabka/pagepart-bundle": "Translates the page parts of a page"
     },
     "autoload": {
-        "psr-4": {"Hgabka\\AutoTranslationBundle\\": "src"}
+        "psr-4": {
+            "Hgabka\\AutoTranslationBundle\\": "src"
+        }
     },
     "autoload-dev": {
-        "psr-4": {"Hgabka\\AutoTranslationBundle\\Tests\\": "tests/"}
+        "psr-4": {
+            "Hgabka\\AutoTranslationBundle\\Tests\\": "tests/"
+        }
     },
-    "scripts": {"test": "phpunit"},
+    "scripts": {
+        "test": "phpunit"
+    },
     "extra": {
-        "branch-alias": {"dev-master": "8.0.x-dev", "dev-v8": "8.0.x-dev"}
-    }
+        "branch-alias": {
+            "dev-master": "8.0.x-dev",
+            "dev-v8": "8.0.x-dev"
+        }
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../node-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../pagepart-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../utils-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../seo-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../media-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../settings-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../menu-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../doctrine-translatable",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../doctrine-translatable-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../i18n-routing-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../acl-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../logger-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../translator-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../email-bundle",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "../simple-content-bundle",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }
