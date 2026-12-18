@@ -8,6 +8,7 @@ use Hgabka\AutoTranslationBundle\Integration\Node\CopyPageCommand;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslateListener;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslationProvider;
 use Hgabka\AutoTranslationBundle\Integration\Node\PageTranslationApplier;
+use Hgabka\AutoTranslationBundle\Integration\Node\RetranslateMenuListener;
 use Hgabka\AutoTranslationBundle\Integration\PagePart\PagePartsTranslator;
 use Hgabka\AutoTranslationBundle\Integration\Seo\SeoTranslator;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -55,6 +56,7 @@ class BundleIntegrationLoadingTest extends TestCase
         $this->assertSame($nodes, $container->hasDefinition(CopyTranslationProvider::class));
         $this->assertSame($nodes, $container->hasDefinition(PageTranslationApplier::class));
         $this->assertSame($nodes, $container->hasDefinition(CopyPageCommand::class));
+        $this->assertSame($nodes, $container->hasDefinition(RetranslateMenuListener::class));
         // the Messenger is installed here: its handler comes with the node integration
         $this->assertSame($nodes, $container->hasDefinition(TranslatePageHandler::class));
         $this->assertSame($seo, $container->hasDefinition(SeoTranslator::class));

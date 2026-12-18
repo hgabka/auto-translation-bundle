@@ -83,6 +83,10 @@ Ha a `hgabka/node-bundle` (^8.14) és a Doctrine is telepítve van, a le nem for
 
 Költség: a szolgáltatók karakter vagy token alapján számláznak. A `TranslationResult::$characters` az elküldött karakterek száma, a siker üzenet is kiírja.
 
+## A „Fordítás újra” gomb
+
+A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi változata is és a felhasználó másolhat, minden használható szolgáltatóhoz megjelenik egy **„Fordítás újra (DeepL)”** gomb. Ez megnyitja a „Másik nyelvről másolás” ablakot a szolgáltatóval előválasztva (ehhez a `hgabka/node-bundle` ^8.15 kell), ott kiválasztod a forrás nyelvet, és új, lefordított piszkozat készül az oldalból (semmi nem publikálódik). Ugyanez konzolról: `hgabka:auto-translation:copy-page`.
+
 ## Konzolról és a háttérben
 
 - `bin/console hgabka:auto-translation:copy-page <node-id> <honnan> <hová> [--client=deepl]`: az admin „Másolás és fordítás” funkciója konzolról (sok oldalhoz egyszerre). Ha a node-nak még nincs a célnyelven fordítása, újat hoz létre, ha van, új piszkozatot készít (semmi nem publikálódik). A másolat tulajdonosa az `auto-translation` szöveg.
@@ -105,3 +109,6 @@ Költség: a szolgáltatók karakter vagy token alapján számláznak. A `Transl
 - Új: `keep` (ne-fordítsd lista a nyelvi modelleknek) és a DeepL `glossary_id` beállítás.
 - Új: `hgabka:auto-translation:copy-page` parancs, és `async: true` mód a Messenger mellett (`TranslatePageMessage`).
 - A másolás utáni fordítást és mentést a `PageTranslationApplier` végzi, ezt használja a listener, a parancs és a kezelő is.
+
+### 8.3.0
+- Új: „Fordítás újra” gomb a szerkesztő műveleti menüjében szolgáltatónként (`RetranslateMenuListener`); a `hgabka/node-bundle` ^8.15 előválasztja a szolgáltatót a „Másik nyelvről másolás” ablakban.

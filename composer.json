@@ -36,7 +36,9 @@
         "hgabka/seo-bundle": "^8.11.1",
         "doctrine/doctrine-bundle": "^3.4",
         "symfony/messenger": "*",
-        "phpstan/phpstan": "^2.1"
+        "phpstan/phpstan": "^2.1",
+        "knplabs/knp-menu": "^3.8",
+        "sonata-project/admin-bundle": "^4.46"
     },
     "suggest": {
         "hgabka/node-bundle": "^8.14 (the \"copy and translate\" of the page copy)",
