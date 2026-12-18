@@ -50,6 +50,9 @@ abstract class AbstractLlmClient extends AbstractClient
         if (Format::Html === $format) {
             $prompt .= ' The strings are HTML: keep every tag, attribute and entity unchanged, and translate only the text between the tags (and the alt, title and placeholder attributes).';
         }
+        if (!empty($this->options['keep'])) {
+            $prompt .= ' Never translate these terms, keep them exactly as they are: ' . implode(', ', array_map(static fn (mixed $term): string => '"' . $term . '"', $this->options['keep'])) . '.';
+        }
         if (!empty($this->options['instructions'])) {
             $prompt .= ' Further rules: ' . $this->options['instructions'];
         }

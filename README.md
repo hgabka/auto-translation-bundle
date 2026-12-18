@@ -27,6 +27,20 @@ Csak a megadott szolgáltatók léteznek, és csak az kerül felkínálásra, am
 
 Kipróbálás: `bin/console hgabka:auto-translation:translate "Szia világ" en --from=hu --client=deepl`, a beállított szolgáltatók listája: `bin/console hgabka:auto-translation:clients`.
 
+## Fordítási memória és ne-fordítsd lista
+
+```yaml
+hgabka_auto_translation:
+    memory:
+        enabled: true            # alapból be van kapcsolva
+        pool: cache.app          # a cache pool, ami a fordításokat őrzi
+        lifetime: 2592000        # másodperc (30 nap)
+    keep: ['Symfony', 'Ibexa']   # nevek, amik változatlanok maradnak
+```
+
+- **Memória:** ami már le lett fordítva (ugyanaz a szolgáltató, nyelvpár és formátum), azt a bundle nem küldi el és nem fizeti újra (a gombfeliratok, címkék minden oldalon ugyanazok). A `TranslationResult::$fromMemory` mutatja, hány szöveg jött a memóriából; a `characters` csak a ténylegesen elküldött karaktereket számolja. Az üres választ nem jegyzi meg.
+- **`keep`:** a nyelvi modellek (Claude, OpenAI) a promptban megkapják, hogy ezeket a kifejezéseket nem szabad lefordítani. A DeepL-nél ugyanerre a saját szószedete való: a DeepL oldalon létrehozott szószedet azonosítója a `clients.deepl.glossary_id` beállítás (a forrásnyelv megadását kéri). A Google Translate-nek nincs ilyen opciója.
+
 ## Mit fordít
 
 Egy objektum (oldal, pagepart, bármely entitás) fordítható szövegei háromféleképp adhatók meg, és mind együtt érvényes:
@@ -69,6 +83,11 @@ Ha a `hgabka/node-bundle` (^8.14) és a Doctrine is telepítve van, a le nem for
 
 Költség: a szolgáltatók karakter vagy token alapján számláznak. A `TranslationResult::$characters` az elküldött karakterek száma, a siker üzenet is kiírja.
 
+## Konzolról és a háttérben
+
+- `bin/console hgabka:auto-translation:copy-page <node-id> <honnan> <hová> [--client=deepl]`: az admin „Másolás és fordítás” funkciója konzolról (sok oldalhoz egyszerre). Ha a node-nak még nincs a célnyelven fordítása, újat hoz létre, ha van, új piszkozatot készít (semmi nem publikálódik). A másolat tulajdonosa az `auto-translation` szöveg.
+- `async: true` (és a Symfony Messenger): az admin másolása csak lemásolja az oldalt, és egy `TranslatePageMessage` üzenetet küld, a fordítást egy worker végzi. Az üzenetet a saját transportodra kell irányítani (`framework.messenger.routing`); ha nincs routing, az üzenetet azonnal, szinkron kezeli a rendszer. A szolgáltató hibája kivételt dob, az újrapróbálást a transport stratégiája dönti el.
+
 ## Tudnivalók
 
 - A Claude kliens az Anthropic Messages API `2026-10-21` verzióját használja, és nem küld `temperature`/`top_p`/`top_k` paramétert (az új verzió elutasítja). A nagy lista darabokban megy, a válasznak pontosan annyi szöveget kell tartalmaznia, mint a kérésnek, különben hiba (nincs csendes eltolódás).
@@ -80,3 +99,9 @@ Költség: a szolgáltatók karakter vagy token alapján számláznak. A `Transl
 - Az API kulcs nélküli szolgáltató (üres környezeti változó) nem jelenik meg az admin „Másolás és fordítás” lehetőségei között és nem lehet alapértelmezett; kulcs nélküli használata érthető hibaüzenetet ad. Új: `TranslationClientInterface::isConfigured()` (**nem visszafelé kompatibilis** a saját szolgáltatókra: implementálni kell), `ClientProvider::registered()` és `isRegistered()`.
 - Új: az oldal SEO adatainak (`Seo`) fordítása a `seo-bundle` mellett, az `objects` beállítás alapértelmezett leképezésével.
 - Javítás: a lefordított entitások (`TranslationResult::$objects`) újra `persist`-elődnek mentés előtt, így az explicit változáskövetésű `Seo` fordítása is mentődik.
+
+### 8.2.0
+- Új: fordítási memória (`memory`), amely az azonos szövegeket nem küldi el újra, és a `TranslationResult::$fromMemory`.
+- Új: `keep` (ne-fordítsd lista a nyelvi modelleknek) és a DeepL `glossary_id` beállítás.
+- Új: `hgabka:auto-translation:copy-page` parancs, és `async: true` mód a Messenger mellett (`TranslatePageMessage`).
+- A másolás utáni fordítást és mentést a `PageTranslationApplier` végzi, ezt használja a listener, a parancs és a kezelő is.

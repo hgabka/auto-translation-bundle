@@ -1,0 +1,27 @@
+name: CI
+
+on:
+    push:
+        branches: [master, v8]
+    pull_request:
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v5
+
+            - name: Set up PHP
+              uses: shivammathur/setup-php@v2
+              with:
+                  php-version: '8.4'
+                  coverage: none
+
+            - name: Install the dependencies
+              run: composer install --no-interaction --no-progress
+
+            - name: Tests
+              run: vendor/bin/phpunit
+
+            - name: PHPStan (level 7, no baseline)
+              run: vendor/bin/phpstan analyse --no-progress

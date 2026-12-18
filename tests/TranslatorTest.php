@@ -13,6 +13,8 @@ use Hgabka\AutoTranslationBundle\Translation\Segment;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 
 #[CoversClass(Translator::class)]
@@ -339,6 +341,62 @@ class TranslatorTest extends TestCase
         $translator->translate(new Article('a', null), 'en');
     }
 
+    public function testATextTranslatedBeforeComesFromTheMemory(): void
+    {
+        $translator = $this->translator(memory: new ArrayAdapter());
+
+        $first = $translator->translate(new Article('Same', 'Other'), 'en', 'hu');
+        $article = new Article('Same', 'Third');
+        $second = $translator->translate($article, 'en', 'hu');
+
+        $this->assertSame([0, 0], [$first->fromMemory, $second->fromMemory - 1], 'one text of the second round was remembered');
+        $this->assertSame('[en]Same', $article->title);
+        $this->assertCount(3, array_merge(...array_map(static fn (array $call): array => $call[0], $this->client->calls)), 'Same, Other, Third: each was sent once');
+        $this->assertSame(strlen('Third'), $second->characters, 'only the new text is paid');
+    }
+
+    public function testTheMemoryIsPerProviderLanguageAndFormat(): void
+    {
+        $memory = new ArrayAdapter();
+        $deepl = new FakeClient('deepl');
+        $claude = new FakeClient('claude');
+        $translator = $this->translator(clients: [$deepl, $claude], memory: $memory);
+
+        $translator->translate(new Article('Same', null), 'en', 'hu', 'deepl');
+        $translator->translate(new Article('Same', null), 'en', 'hu', 'claude');
+        $translator->translate(new Article('Same', null), 'de', 'hu', 'deepl');
+        $translator->translate(new Article('Same', null), 'en', 'hu', 'deepl');
+
+        $this->assertCount(2, $deepl->calls, 'English once, German once; the repeated English one came from the memory');
+        $this->assertCount(1, $claude->calls);
+        $html = $translator->translateText('<b>Same</b>', 'en', 'hu', 'deepl', Format::Html);
+        $this->assertSame('[en]<b>Same</b>', $html);
+        $this->assertCount(3, $deepl->calls);
+    }
+
+    public function testABlankAnswerIsNotRemembered(): void
+    {
+        $blank = new FakeClient('fake', blank: true);
+        $memory = new ArrayAdapter();
+        $translator = $this->translator(clients: [$blank], memory: $memory);
+
+        $translator->translate(new Article('Same', null), 'en');
+        $translator->translate(new Article('Same', null), 'en');
+
+        $this->assertCount(2, $blank->calls, 'nothing worth remembering: asked again');
+    }
+
+    public function testWithoutAMemoryEverythingIsSent(): void
+    {
+        $translator = $this->translator();
+
+        $translator->translate(new Article('Same', null), 'en');
+        $result = $translator->translate(new Article('Same', null), 'en');
+
+        $this->assertCount(2, $this->client->calls);
+        $this->assertSame(0, $result->fromMemory);
+    }
+
     public function testUnknownProviderIsReported(): void
     {
         $this->expectException(ClientNotConfiguredException::class);
@@ -356,12 +414,13 @@ class TranslatorTest extends TestCase
      * @param null|list<ObjectTranslatorInterface> $objectTranslators
      * @param null|list<FakeClient>                $clients
      */
-    private function translator(?array $objectTranslators = null, ?array $clients = null, ?string $default = null): Translator
+    private function translator(?array $objectTranslators = null, ?array $clients = null, ?string $default = null, ?CacheItemPoolInterface $memory = null): Translator
     {
         return new Translator(
             new ClientProvider($clients ?? [$this->client], $default),
             $objectTranslators ?? [new MappedObjectTranslator()],
             $this->dispatcher,
+            $memory,
         );
     }
 }

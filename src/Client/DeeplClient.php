@@ -6,7 +6,7 @@ use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Format;
 
 /**
- * Options: api_key (a key ending with ":fx" is a free one), formality, base_url, locale_map, timeout.
+ * Options: api_key (a key ending with ":fx" is a free one), formality, glossary_id, base_url, locale_map, timeout.
  */
 final class DeeplClient extends AbstractClient
 {
@@ -45,6 +45,9 @@ final class DeeplClient extends AbstractClient
             }
             if (!empty($this->options['formality'])) {
                 $body['formality'] = $this->options['formality'];
+            }
+            if (!empty($this->options['glossary_id'])) {
+                $body['glossary_id'] = $this->options['glossary_id'];
             }
 
             $data = $this->requestJson('POST', $this->baseUrl() . '/v2/translate', [

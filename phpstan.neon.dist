@@ -1,0 +1,6 @@
+# The level the hgabka bundles keep clean (no baseline, no ignored errors): fix the code or the wrong PHPDoc instead.
+parameters:
+    level: 7
+    paths:
+        - src
+        - tests

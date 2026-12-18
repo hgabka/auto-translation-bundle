@@ -6,11 +6,13 @@ use Hgabka\AutoTranslationBundle\Client\ClaudeClient;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
 use Hgabka\AutoTranslationBundle\Client\GoogleClient;
 use Hgabka\AutoTranslationBundle\Client\OpenAiClient;
+use Hgabka\AutoTranslationBundle\Translation\Translator;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
 
@@ -56,6 +58,24 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
             ->info('The provider used when nothing else is chosen (empty: the only configured one)')
             ->defaultNull()
         ;
+        $root->arrayNode('memory')
+            ->info('The translation memory: a text that was translated before (same provider, languages and format) is not sent and paid again')
+            ->addDefaultsIfNotSet()
+            ->children()
+                ->booleanNode('enabled')->defaultTrue()->end()
+                ->scalarNode('pool')->info('The cache pool that keeps the translations')->defaultValue('cache.app')->end()
+                ->integerNode('lifetime')->info('Seconds')->min(60)->defaultValue(2592000)->end()
+            ->end()
+        ;
+        $root->booleanNode('async')
+            ->info('"Copy and translate" only copies the page and sends a message (needs the Messenger): a worker translates it. Route TranslatePageMessage to a transport.')
+            ->defaultFalse()
+        ;
+        $root->arrayNode('keep')
+            ->info('Terms that must stay as they are (names, products): the language models are told so; DeepL has its glossary (glossary_id), Google has no such option')
+            ->scalarPrototype()->end()
+            ->defaultValue([])
+        ;
         $root->arrayNode('objects')
             ->info('Translatable properties of classes that cannot carry the #[Translate] attribute: class => [property => text|html|collection]')
             ->useAttributeAsKey('class')
@@ -71,6 +91,7 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         $deepl = $clients->arrayNode('deepl')->children();
         $deepl->scalarNode('api_key')->isRequired()->cannotBeEmpty();
         $deepl->enumNode('formality')->values(['default', 'more', 'less', 'prefer_more', 'prefer_less']);
+        $deepl->scalarNode('glossary_id')->info('The id of a glossary created at DeepL (it needs the source language)');
         $this->addCommon($deepl);
 
         $google = $clients->arrayNode('google')->children();
@@ -98,6 +119,7 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
     {
         $container->parameters()
             ->set('hgabka_auto_translation.default_client', $config['default_client'])
+            ->set('hgabka_auto_translation.async', $config['async'])
             ->set('hgabka_auto_translation.objects', array_replace(self::defaultObjects(), $config['objects']))
         ;
 
@@ -114,14 +136,22 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
             if (isset($bundles['HgabkaSeoBundle'])) {
                 $container->import('../config/seo.php');
             }
+            if (class_exists(AsMessageHandler::class)) {
+                $container->import('../config/messenger.php');
+            }
         }
+
+        // the translation memory is a cache pool of the application
+        $translator = $container->services()->get(Translator::class);
+        $translator->arg('$memory', $config['memory']['enabled'] ? service($config['memory']['pool']) : null);
+        $translator->arg('$memoryLifetime', $config['memory']['lifetime']);
 
         // only the configured providers exist
         $services = $container->services();
         foreach (self::CLIENTS as $name => $class) {
             if (isset($config['clients'][$name])) {
                 $services->set('hgabka_auto_translation.client.' . $name, $class)
-                    ->args([service('http_client'), $config['clients'][$name]])
+                    ->args([service('http_client'), $config['clients'][$name] + ['keep' => $config['keep']]])
                     ->autoconfigure()
                 ;
             }

@@ -7,8 +7,10 @@ use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\TranslationClientInterface;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Format;
+use Hgabka\AutoTranslationBundle\Integration\Messenger\TranslatePageMessage;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslateListener;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslationProvider;
+use Hgabka\AutoTranslationBundle\Integration\Node\PageTranslationApplier;
 use Hgabka\AutoTranslationBundle\Tests\FakeClient;
 use Hgabka\AutoTranslationBundle\Translation\MappedObjectTranslator;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
@@ -21,11 +23,14 @@ use Hgabka\UtilsBundle\Helper\SlugifierInterface;
 use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
+use stdClass;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[CoversClass(CopyTranslateListener::class)]
@@ -198,11 +203,38 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['deepl' => 'Deepl', 'claude' => 'Claude'], $provider->getOptions());
     }
 
+    public function testWithTheQueueTheCopyOnlyGetsAMessage(): void
+    {
+        $event = $this->copyEvent();
+        $event->getNodeVersion()->setId(31);
+        $bus = $this->createMock(MessageBusInterface::class);
+        $bus->expects($this->once())->method('dispatch')->with($this->callback(static fn (TranslatePageMessage $m): bool => 31 === $m->nodeVersionId && 'hu' === $m->from && 'fake' === $m->client && $m->newTranslation))->willReturn(new Envelope(new stdClass()));
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->never())->method('flush');
+        $client = new FakeClient();
+
+        $this->listener($em, [$client], ['translate' => 'fake'], async: true, bus: $bus)->onCopy($event);
+
+        $this->assertSame([], $client->calls, 'nothing is sent to the provider in the request');
+        $this->assertSame('Cím', $event->getPage()->getTitle());
+        $this->assertSame(['info' => ['flash.queued']], $this->session->getFlashBag()->all());
+    }
+
+    public function testTheQueueFlagWithoutABusTranslatesRightAway(): void
+    {
+        $event = $this->copyEvent();
+        $em = $this->createStub(EntityManagerInterface::class);
+
+        $this->listener($em, [new FakeClient()], ['translate' => 'fake'], async: true)->onCopy($event);
+
+        $this->assertSame('[en]Cím', $event->getPage()->getTitle());
+    }
+
     /**
      * @param list<TranslationClientInterface> $clients
      * @param array<string, string>            $parameters
      */
-    private function listener(EntityManagerInterface $em, array $clients, array $parameters, bool $post = false): CopyTranslateListener
+    private function listener(EntityManagerInterface $em, array $clients, array $parameters, bool $post = false, bool $async = false, ?MessageBusInterface $bus = null): CopyTranslateListener
     {
         $this->session = new Session(new MockArraySessionStorage());
         $request = $post ? new Request(request: $parameters) : new Request($parameters);
@@ -215,14 +247,13 @@ class CopyTranslateListenerTest extends TestCase
         $slugifier = $this->createStub(SlugifierInterface::class);
         $slugifier->method('slugify')->willReturnCallback(static fn (?string $text): string => 'slug-' . $text);
 
-        return new CopyTranslateListener(
+        $applier = new PageTranslationApplier(
             new Translator(new ClientProvider($clients), [new MappedObjectTranslator(['Hgabka\NodeBundle\Entity\AbstractPage' => ['title' => 'text']])], new EventDispatcher()),
-            new ClientProvider($clients),
             $em,
-            $requests,
-            $messages,
             $slugifier,
         );
+
+        return new CopyTranslateListener($applier, new ClientProvider($clients), $requests, $messages, null, $async, $bus);
     }
 
     private function copyEvent(): CopyPageTranslationNodeEvent

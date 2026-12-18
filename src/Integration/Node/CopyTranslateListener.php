@@ -2,20 +2,19 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Node;
 
-use Doctrine\ORM\EntityManagerInterface;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
-use Hgabka\AutoTranslationBundle\Translation\Translator;
+use Hgabka\AutoTranslationBundle\Integration\Messenger\TranslatePageMessage;
 use Hgabka\NodeBundle\Event\AbstractCopyPageTranslationNodeEvent;
 use Hgabka\NodeBundle\Event\CopyPageTranslationNodeEvent;
 use Hgabka\NodeBundle\Event\Events;
 use Hgabka\NodeBundle\Event\RecopyPageTranslationNodeEvent;
-use Hgabka\UtilsBundle\Helper\SlugifierInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -28,14 +27,14 @@ final readonly class CopyTranslateListener
     private const string DOMAIN = 'HgabkaAutoTranslationBundle';
 
     public function __construct(
-        private Translator $translator,
+        private PageTranslationApplier $applier,
         private ClientProvider $clients,
-        private EntityManagerInterface $em,
         private RequestStack $requests,
         private TranslatorInterface $messages,
-        #[Autowire(service: 'hgabka_utils.slugifier')]
-        private SlugifierInterface $slugifier,
         private ?LoggerInterface $logger = null,
+        #[Autowire('%hgabka_auto_translation.async%')]
+        private bool $async = false,
+        private ?MessageBusInterface $bus = null,
     ) {
     }
 
@@ -77,23 +76,17 @@ final readonly class CopyTranslateListener
             }
         }
 
-        try {
-            $page = $event->getPage();
-            $result = $this->translator->translate($page, $to, $from, $key);
+        $page = $event->getPage();
+        if ($this->async && null !== $this->bus) {
+            // the page is already copied: the translation comes when the worker has done it
+            $this->bus->dispatch(new TranslatePageMessage((int) $event->getNodeVersion()->getId(), (string) $from, $key, $newTranslation));
+            $this->flash('info', $this->messages->trans('flash.queued', ['%client%' => $client->getLabel()], self::DOMAIN));
 
-            // a new translation got its address from the title of the original page
-            $title = $page->getTitle();
-            if ($newTranslation && null !== $title && '' !== trim($title)) {
-                $nodeTranslation->setTitle($title);
-                $nodeTranslation->setSlug($this->slugifier->slugify($title));
-            }
-            // an entity with explicit change tracking (the Seo) only gets its changes saved if it is persisted again
-            foreach ([$page, ...$result->objects] as $translatedObject) {
-                if ($this->em->contains($translatedObject)) {
-                    $this->em->persist($translatedObject);
-                }
-            }
-            $this->em->flush();
+            return;
+        }
+
+        try {
+            $result = $this->applier->apply($page, $nodeTranslation, $from, $key, $newTranslation);
         } catch (TranslationException $e) {
             $this->logger?->error('The copied page could not be translated.', ['exception' => $e, 'client' => $key]);
             $this->flash('error', $this->messages->trans('flash.failed', ['%client%' => $client->getLabel(), '%message%' => $e->getMessage()], self::DOMAIN));
