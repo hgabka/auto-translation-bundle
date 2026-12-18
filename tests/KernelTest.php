@@ -64,6 +64,25 @@ class KernelTest extends TestCase
         $this->assertSame('Note', $plain->note);
     }
 
+    public function testAProviderWithAnEmptyKeyIsRegisteredButNotOffered(): void
+    {
+        // a literal empty key is a configuration error; an environment variable that is empty is what happens in real life
+        $_ENV['AT_TEST_EMPTY_KEY'] = $_SERVER['AT_TEST_EMPTY_KEY'] = '';
+        putenv('AT_TEST_EMPTY_KEY=');
+
+        $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => '%env(AT_TEST_EMPTY_KEY)%'], 'claude' => ['api_key' => 'c']]]);
+        $kernel->boot();
+        $clients = $this->clients($kernel);
+
+        $this->assertSame(['claude'], array_keys($clients->all()));
+        $this->assertSame(['claude', 'deepl'], $this->sorted(array_map(strval(...), array_keys($clients->registered()))));
+        $this->assertSame('claude', $clients->getDefault()?->getName());
+
+        $list = new CommandTester((new Application($kernel))->find('hgabka:auto-translation:clients'));
+        $list->execute([]);
+        $this->assertStringContainsString('no (no API key)', $list->getDisplay());
+    }
+
     public function testTheCommandsAreRegisteredByTheirAttributes(): void
     {
         $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => 'k']]], answers: [['translations' => [['text' => 'Hello']]]]);

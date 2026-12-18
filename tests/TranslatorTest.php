@@ -44,6 +44,32 @@ class TranslatorTest extends TestCase
         $this->assertSame(strlen('Title') + strlen('<p>Body</p>'), $result->characters);
     }
 
+    public function testTheObjectsWhoseTextsChangedAreReported(): void
+    {
+        $changed = new Article('Title', 'Body');
+        $untouched = new Article('  ', null);
+        $holder = new class($changed, $untouched) implements ObjectTranslatorInterface {
+            public function __construct(private readonly object $changed, private readonly object $untouched)
+            {
+            }
+
+            public function supports(object $object): bool
+            {
+                return self::class === $object::class;
+            }
+
+            public function extract(object $object): iterable
+            {
+                yield $this->changed;
+                yield $this->untouched;
+            }
+        };
+
+        $result = $this->translator([new MappedObjectTranslator(), $holder])->translate($holder, 'en');
+
+        $this->assertSame([$changed], $result->objects, 'each object once, and only the ones with a translated text');
+    }
+
     public function testHtmlAndTextGoInSeparateRequests(): void
     {
         $this->translator()->translate(new Article('Title', '<b>x</b>'), 'en', 'hu');
@@ -268,6 +294,46 @@ class TranslatorTest extends TestCase
     public function testSeveralProvidersWithoutADefaultNeedAChoice(): void
     {
         $translator = $this->translator(clients: [$this->client, new FakeClient('other')]);
+
+        $this->expectException(ClientNotConfiguredException::class);
+        $translator->translate(new Article('a', null), 'en');
+    }
+
+    public function testOnlyTheProvidersWithAKeyAreOffered(): void
+    {
+        $provider = new ClientProvider([new FakeClient('deepl'), new FakeClient('claude', configured: false)]);
+
+        $this->assertSame(['deepl'], array_keys($provider->all()));
+        $this->assertSame(['deepl', 'claude'], array_keys($provider->registered()));
+        $this->assertTrue($provider->has('deepl'));
+        $this->assertFalse($provider->has('claude'));
+        $this->assertTrue($provider->isRegistered('claude'));
+    }
+
+    public function testAProviderWithoutAKeyCannotBeUsed(): void
+    {
+        $translator = $this->translator(clients: [new FakeClient('deepl', configured: false)]);
+
+        $this->expectException(ClientNotConfiguredException::class);
+        $this->expectExceptionMessage('has no API key');
+        $translator->translate(new Article('a', null), 'en', null, 'deepl');
+    }
+
+    public function testTheDefaultIsSkippedWhenItHasNoKeyAndTheOnlyUsableOneIsChosen(): void
+    {
+        $unusable = new FakeClient('deepl', configured: false);
+        $usable = new FakeClient('claude');
+        $translator = $this->translator(clients: [$unusable, $usable], default: 'deepl');
+
+        $translator->translate(new Article('a', null), 'en');
+
+        $this->assertSame([], $unusable->calls);
+        $this->assertCount(1, $usable->calls);
+    }
+
+    public function testWithoutAnyUsableProviderThereIsNoDefault(): void
+    {
+        $translator = $this->translator(clients: [new FakeClient('deepl', configured: false)], default: 'deepl');
 
         $this->expectException(ClientNotConfiguredException::class);
         $translator->translate(new Article('a', null), 'en');

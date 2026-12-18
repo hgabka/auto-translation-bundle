@@ -16,6 +16,13 @@ final readonly class TranslationResult
         public int $skipped,
         /** the characters sent to the provider (the unit of the billing) */
         public int $characters,
+        /**
+         * The objects whose texts were replaced: the caller saves them (an entity with explicit change tracking
+         * only gets its changes flushed if it is persisted again).
+         *
+         * @var list<object>
+         */
+        public array $objects = [],
     ) {
     }
 }

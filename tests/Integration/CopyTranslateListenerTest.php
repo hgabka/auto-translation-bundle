@@ -48,6 +48,18 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['success' => ['flash.translated']], $this->session->getFlashBag()->all());
     }
 
+    public function testTheTranslatedEntitiesArePersistedAgainBeforeTheFlush(): void
+    {
+        $event = $this->copyEvent();
+        $page = $event->getPage();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('contains')->willReturn(true);
+        $em->expects($this->atLeastOnce())->method('persist')->with($page);
+        $em->expects($this->once())->method('flush');
+
+        $this->listener($em, [new FakeClient()], ['translate' => 'fake'])->onCopy($event);
+    }
+
     public function testARecopyTranslatesTheDraftOnly(): void
     {
         $event = $this->recopyEvent();
@@ -87,6 +99,25 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['warning' => ['flash.unknown_client']], $this->session->getFlashBag()->all());
     }
 
+    public function testAProviderWithoutAKeyLeavesTheCopyAndWarnsAboutIt(): void
+    {
+        $event = $this->copyEvent();
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->expects($this->never())->method('flush');
+
+        $this->listener($em, [new FakeClient('fake', configured: false)], ['translate' => 'fake'])->onCopy($event);
+
+        $this->assertSame('Cím', $event->getPage()->getTitle());
+        $this->assertSame(['warning' => ['flash.not_configured']], $this->session->getFlashBag()->all());
+    }
+
+    public function testTheOptionsOfTheAdminAreOnlyTheUsableProviders(): void
+    {
+        $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude', configured: false)]));
+
+        $this->assertSame(['deepl' => 'Deepl'], $provider->getOptions());
+    }
+
     public function testAnUnsupportedLanguageLeavesTheCopyAndWarns(): void
     {
         $client = new class implements TranslationClientInterface {
@@ -98,6 +129,11 @@ class CopyTranslateListenerTest extends TestCase
             public function getLabel(): string
             {
                 return 'Fake';
+            }
+
+            public function isConfigured(): bool
+            {
+                return true;
             }
 
             public function supportsLanguage(string $locale): bool
@@ -128,6 +164,11 @@ class CopyTranslateListenerTest extends TestCase
             public function getLabel(): string
             {
                 return 'Fake';
+            }
+
+            public function isConfigured(): bool
+            {
+                return true;
             }
 
             public function supportsLanguage(string $locale): bool

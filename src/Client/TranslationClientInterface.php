@@ -20,6 +20,12 @@ interface TranslationClientInterface
     public function getLabel(): string;
 
     /**
+     * Whether the provider can be used: it has what it needs (an API key). A provider that is not configured (e.g. the
+     * key comes from an environment variable that is empty) is not offered and not chosen as the default.
+     */
+    public function isConfigured(): bool;
+
+    /**
      * @param string $locale e.g. "hu" or "en_GB"
      */
     public function supportsLanguage(string $locale): bool;

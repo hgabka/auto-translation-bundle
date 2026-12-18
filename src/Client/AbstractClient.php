@@ -18,6 +18,11 @@ abstract class AbstractClient implements TranslationClientInterface
     ) {
     }
 
+    public function isConfigured(): bool
+    {
+        return '' !== trim((string) ($this->options['api_key'] ?? ''));
+    }
+
     public function supportsLanguage(string $locale): bool
     {
         return true;

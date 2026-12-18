@@ -60,7 +60,7 @@ final readonly class CopyTranslateListener
         }
 
         if (!$this->clients->has($key)) {
-            $this->flash('warning', $this->messages->trans('flash.unknown_client', ['%client%' => $key], self::DOMAIN));
+            $this->flash('warning', $this->messages->trans($this->clients->isRegistered($key) ? 'flash.not_configured' : 'flash.unknown_client', ['%client%' => $key], self::DOMAIN));
 
             return;
         }
@@ -86,6 +86,12 @@ final readonly class CopyTranslateListener
             if ($newTranslation && null !== $title && '' !== trim($title)) {
                 $nodeTranslation->setTitle($title);
                 $nodeTranslation->setSlug($this->slugifier->slugify($title));
+            }
+            // an entity with explicit change tracking (the Seo) only gets its changes saved if it is persisted again
+            foreach ([$page, ...$result->objects] as $translatedObject) {
+                if ($this->em->contains($translatedObject)) {
+                    $this->em->persist($translatedObject);
+                }
             }
             $this->em->flush();
         } catch (TranslationException $e) {

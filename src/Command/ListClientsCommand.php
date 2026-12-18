@@ -18,8 +18,8 @@ final readonly class ListClientsCommand
     {
         $default = $this->clients->getDefault()?->getName();
         $rows = [];
-        foreach ($this->clients->all() as $name => $client) {
-            $rows[] = [$name, $client->getLabel(), $name === $default ? 'yes' : ''];
+        foreach ($this->clients->registered() as $name => $client) {
+            $rows[] = [$name, $client->getLabel(), $client->isConfigured() ? 'yes' : 'no (no API key)', $name === $default ? 'yes' : ''];
         }
 
         if ([] === $rows) {
@@ -27,7 +27,7 @@ final readonly class ListClientsCommand
 
             return Command::SUCCESS;
         }
-        $io->table(['Name', 'Label', 'Default'], $rows);
+        $io->table(['Name', 'Label', 'Ready', 'Default'], $rows);
 
         return Command::SUCCESS;
     }
