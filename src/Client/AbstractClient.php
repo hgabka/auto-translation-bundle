@@ -105,6 +105,11 @@ abstract class AbstractClient implements TranslationClientInterface
             throw new TranslationException(sprintf('The "%s" translation service answered with %d: %s', $this->getName(), $status, is_string($message) ? $message : substr($body, 0, 200)));
         }
 
+        if ('' === trim($body)) {
+            // e.g. 204 to a DELETE
+            return [];
+        }
+
         if (!is_array($data)) {
             throw new TranslationException(sprintf('The "%s" translation service did not answer with JSON.', $this->getName()));
         }

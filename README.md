@@ -39,7 +39,7 @@ hgabka_auto_translation:
 ```
 
 - **Memória:** ami már le lett fordítva (ugyanaz a szolgáltató, nyelvpár és formátum), azt a bundle nem küldi el és nem fizeti újra (a gombfeliratok, címkék minden oldalon ugyanazok). A `TranslationResult::$fromMemory` mutatja, hány szöveg jött a memóriából; a `characters` csak a ténylegesen elküldött karaktereket számolja. Az üres választ nem jegyzi meg.
-- **`keep`:** a nyelvi modellek (Claude, OpenAI) a promptban megkapják, hogy ezeket a kifejezéseket nem szabad lefordítani. A DeepL-nél ugyanerre a saját szószedete való: a DeepL oldalon létrehozott szószedet azonosítója a `clients.deepl.glossary_id` beállítás (a forrásnyelv megadását kéri). A Google Translate-nek nincs ilyen opciója.
+- **`keep`:** a nyelvi modellek (Claude, OpenAI) a promptban megkapják, hogy ezeket a kifejezéseket nem szabad lefordítani. A DeepL-nél ugyanerre a saját szószedete való: a DeepL oldalon létrehozott szószedet azonosítója a `clients.deepl.glossary_id` beállítás (a forrásnyelv megadását kéri). A szószedetet a `hgabka:auto-translation:deepl-glossary` parancs kezeli: `list`, `create <fájl> --name=<név> --from=hu --to=en` (a fájl soraiban a forrás és a cél kifejezés tabulátorral vagy vesszővel elválasztva), `delete <azonosító>`; a `create` kiírja az azonosítót, ez kerül a `glossary_id` beállításba (a DeepL a szószedetet csak a saját nyelvpárjához használja). A Google Translate-nek nincs ilyen opciója.
 
 ## Mit fordít
 
