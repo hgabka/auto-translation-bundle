@@ -1,0 +1,248 @@
+<?php
+
+namespace Hgabka\AutoTranslationBundle\Tests;
+
+use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\Event\AfterTranslateEvent;
+use Hgabka\AutoTranslationBundle\Event\BeforeTranslateEvent;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use Hgabka\AutoTranslationBundle\Format;
+use Hgabka\AutoTranslationBundle\Translation\MappedObjectTranslator;
+use Hgabka\AutoTranslationBundle\Translation\ObjectTranslatorInterface;
+use Hgabka\AutoTranslationBundle\Translation\Segment;
+use Hgabka\AutoTranslationBundle\Translation\Translator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\EventDispatcher\EventDispatcher;
+
+#[CoversClass(Translator::class)]
+#[CoversClass(MappedObjectTranslator::class)]
+#[CoversClass(ClientProvider::class)]
+class TranslatorTest extends TestCase
+{
+    private FakeClient $client;
+
+    private EventDispatcher $dispatcher;
+
+    protected function setUp(): void
+    {
+        $this->client = new FakeClient();
+        $this->dispatcher = new EventDispatcher();
+    }
+
+    public function testTranslatesTheMarkedPropertiesInPlace(): void
+    {
+        $article = new Article('Title', '<p>Body</p>');
+
+        $result = $this->translator()->translate($article, 'en', 'hu');
+
+        $this->assertSame('[en]Title', $article->title);
+        $this->assertSame('[en]<p>Body</p>', $article->getBody());
+        $this->assertSame('keep-me', $article->slug, 'only the marked properties are translated');
+        $this->assertSame([2, 2, 0], [$result->segments, $result->translated, $result->skipped]);
+        $this->assertSame('fake', $result->client);
+        $this->assertSame(strlen('Title') + strlen('<p>Body</p>'), $result->characters);
+    }
+
+    public function testHtmlAndTextGoInSeparateRequests(): void
+    {
+        $this->translator()->translate(new Article('Title', '<b>x</b>'), 'en', 'hu');
+
+        $formats = array_map(static fn (array $call): Format => $call[3], $this->client->calls);
+        $this->assertEqualsCanonicalizing([Format::Text, Format::Html], $formats);
+        $this->assertSame('hu', $this->client->calls[0][1]);
+    }
+
+    public function testPrivatePropertiesOfTheParentsAndTheChildAreFound(): void
+    {
+        $article = new SpecialArticle('Title', 'Body');
+
+        $this->translator()->translate($article, 'de');
+
+        $this->assertSame('[de]teaser', $article->getTeaser());
+        $this->assertSame('[de]Title', $article->title);
+    }
+
+    public function testTheSameTextIsSentOnce(): void
+    {
+        $first = new Article('Same', null);
+        $second = new Article('Same', null);
+        $holder = new class($first, $second) implements ObjectTranslatorInterface {
+            public function __construct(private readonly object $first, private readonly object $second)
+            {
+            }
+
+            public function supports(object $object): bool
+            {
+                return self::class === $object::class;
+            }
+
+            public function extract(object $object): iterable
+            {
+                yield $this->first;
+                yield $this->second;
+            }
+        };
+
+        $result = $this->translator([new MappedObjectTranslator(), $holder])->translate($holder, 'en');
+
+        $this->assertSame('[en]Same', $first->title);
+        $this->assertSame('[en]Same', $second->title);
+        $this->assertSame([['Same']], array_map(static fn (array $call): array => $call[0], $this->client->calls));
+        $this->assertSame(2, $result->translated);
+        $this->assertSame(4, $result->characters);
+    }
+
+    public function testEmptyAndMissingValuesAreNotSent(): void
+    {
+        $this->translator()->translate(new Article('  ', null), 'en');
+
+        $this->assertSame([], $this->client->calls);
+    }
+
+    public function testBlankAnswerLeavesTheTextAsItWas(): void
+    {
+        $this->client = new FakeClient('fake', blank: true);
+        $article = new Article('Title', null);
+
+        $result = $this->translator()->translate($article, 'en');
+
+        $this->assertSame('Title', $article->title);
+        $this->assertSame([1, 0, 1], [$result->segments, $result->translated, $result->skipped]);
+    }
+
+    public function testConfigurationMapsClassesThatCannotCarryTheAttribute(): void
+    {
+        $plain = new Plain();
+        $translator = $this->translator([new MappedObjectTranslator([Plain::class => ['headline' => 'text', 'note' => 'html', 'missing' => 'text']])]);
+
+        $translator->translate($plain, 'en');
+
+        $this->assertSame('[en]Hello', $plain->headline);
+        $this->assertSame('[en]Note', $plain->note);
+        $this->assertSame('X1', $plain->code);
+    }
+
+    public function testConfigurationAppliesToSubclassesAndOverridesTheFormat(): void
+    {
+        $article = new Article('Title', '<p>x</p>');
+        $translator = $this->translator([new MappedObjectTranslator([Article::class => ['body' => 'text']])]);
+
+        $translator->translate($article, 'en');
+
+        $this->assertCount(1, $this->client->calls, 'title and body are both text now: one request');
+        $this->assertSame(Format::Text, $this->client->calls[0][3]);
+    }
+
+    public function testASeparateObjectTranslatorAddsToTheMappedOnes(): void
+    {
+        $article = new Article('Title', null);
+        $extra = new class implements ObjectTranslatorInterface {
+            public function supports(object $object): bool
+            {
+                return $object instanceof Article;
+            }
+
+            public function extract(object $object): iterable
+            {
+                yield new Segment('extra', Format::Text, static function (string $translated) use ($object): void {
+                    $object->slug = $translated;
+                });
+            }
+        };
+
+        $this->translator([new MappedObjectTranslator(), $extra])->translate($article, 'en');
+
+        $this->assertSame('[en]Title', $article->title);
+        $this->assertSame('[en]extra', $article->slug);
+    }
+
+    public function testCyclesAreNotFollowedTwice(): void
+    {
+        $article = new Article('Title', null);
+        $loop = new class($article) implements ObjectTranslatorInterface {
+            public function __construct(private readonly object $article)
+            {
+            }
+
+            public function supports(object $object): bool
+            {
+                return true;
+            }
+
+            public function extract(object $object): iterable
+            {
+                yield $this->article;
+            }
+        };
+
+        $result = $this->translator([new MappedObjectTranslator(), $loop])->translate($article, 'en');
+
+        $this->assertSame(1, $result->segments);
+    }
+
+    public function testListenersCanRemoveSegmentsAndSeeTheResult(): void
+    {
+        $this->dispatcher->addListener(BeforeTranslateEvent::class, static function (BeforeTranslateEvent $event): void {
+            $event->segments = array_values(array_filter($event->segments, static fn (Segment $segment): bool => 'Skip me' !== $segment->text));
+        });
+        $seen = null;
+        $this->dispatcher->addListener(AfterTranslateEvent::class, static function (AfterTranslateEvent $event) use (&$seen): void {
+            $seen = $event->result;
+        });
+        $article = new Article('Skip me', '<p>Body</p>');
+
+        $this->translator()->translate($article, 'en');
+
+        $this->assertSame('Skip me', $article->title);
+        $this->assertSame('[en]<p>Body</p>', $article->getBody());
+        $this->assertSame(1, $seen?->translated);
+    }
+
+    public function testNamedAndDefaultProviders(): void
+    {
+        $other = new FakeClient('other');
+        $translator = $this->translator(clients: [$this->client, $other], default: 'fake');
+
+        $translator->translate(new Article('a', null), 'en', null, 'other');
+        $this->assertCount(1, $other->calls);
+        $this->assertSame([], $this->client->calls);
+
+        $translator->translate(new Article('a', null), 'en');
+        $this->assertCount(1, $this->client->calls);
+    }
+
+    public function testSeveralProvidersWithoutADefaultNeedAChoice(): void
+    {
+        $translator = $this->translator(clients: [$this->client, new FakeClient('other')]);
+
+        $this->expectException(ClientNotConfiguredException::class);
+        $translator->translate(new Article('a', null), 'en');
+    }
+
+    public function testUnknownProviderIsReported(): void
+    {
+        $this->expectException(ClientNotConfiguredException::class);
+        $this->expectExceptionMessage('"nope"');
+
+        $this->translator()->translate(new Article('a', null), 'en', null, 'nope');
+    }
+
+    public function testTranslateTextReturnsTheTranslation(): void
+    {
+        $this->assertSame('[en]Szia', $this->translator()->translateText('Szia', 'en', 'hu'));
+    }
+
+    /**
+     * @param null|list<ObjectTranslatorInterface> $objectTranslators
+     * @param null|list<FakeClient>                $clients
+     */
+    private function translator(?array $objectTranslators = null, ?array $clients = null, ?string $default = null): Translator
+    {
+        return new Translator(
+            new ClientProvider($clients ?? [$this->client], $default),
+            $objectTranslators ?? [new MappedObjectTranslator()],
+            $this->dispatcher,
+        );
+    }
+}

@@ -1,0 +1,137 @@
+<?php
+
+namespace Hgabka\AutoTranslationBundle\Translation;
+
+use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\Client\TranslationClientInterface;
+use Hgabka\AutoTranslationBundle\Event\AfterTranslateEvent;
+use Hgabka\AutoTranslationBundle\Event\BeforeTranslateEvent;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use Hgabka\AutoTranslationBundle\Format;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+
+/**
+ * Translates the texts of an object in place: the object is collected from the object translators, the texts go to
+ * the provider in as few requests as possible (the same text only once), and the translations are set back. Saving
+ * the object is up to the caller.
+ */
+final readonly class Translator
+{
+    /**
+     * @param iterable<ObjectTranslatorInterface> $objectTranslators
+     */
+    public function __construct(
+        private ClientProvider $clients,
+        #[AutowireIterator('hgabka_auto_translation.object_translator')]
+        private iterable $objectTranslators,
+        private EventDispatcherInterface $dispatcher,
+    ) {
+    }
+
+    /**
+     * @param null|string $client the name of the provider, null: the default one
+     */
+    public function translate(object $object, string $to, ?string $from = null, ?string $client = null): TranslationResult
+    {
+        $provider = $this->provider($client);
+        $visited = [];
+        $segments = $this->collect($object, $visited);
+
+        $event = new BeforeTranslateEvent($object, $provider->getName(), $from, $to, $segments);
+        $this->dispatcher->dispatch($event);
+        $result = $this->run($provider, array_values($event->segments), $from, $to);
+
+        $this->dispatcher->dispatch(new AfterTranslateEvent($object, $result));
+
+        return $result;
+    }
+
+    /**
+     * Translates a bare text (it does not touch any object).
+     */
+    public function translateText(string $text, string $to, ?string $from = null, ?string $client = null, Format $format = Format::Text): string
+    {
+        $translated = $text;
+        $segment = new Segment($text, $format, static function (string $value) use (&$translated): void {
+            $translated = $value;
+        });
+        $this->run($this->provider($client), [$segment], $from, $to);
+
+        return $translated;
+    }
+
+    /**
+     * @param list<Segment> $segments
+     */
+    private function run(TranslationClientInterface $provider, array $segments, ?string $from, string $to): TranslationResult
+    {
+        // the same text is paid and sent once
+        $groups = [];
+        foreach ($segments as $segment) {
+            $groups[$segment->format->value][$segment->text][] = $segment;
+        }
+
+        $translated = 0;
+        $skipped = 0;
+        $characters = 0;
+        foreach ($groups as $format => $byText) {
+            $texts = array_map('strval', array_keys($byText));
+            $results = $provider->translate($texts, $from, $to, Format::from($format));
+            foreach ($texts as $position => $text) {
+                $characters += mb_strlen($text);
+                $result = $results[$position] ?? '';
+                foreach ($byText[$text] as $segment) {
+                    // an empty answer for a text would blank the field
+                    if ('' === trim($result)) {
+                        ++$skipped;
+
+                        continue;
+                    }
+                    $segment->apply($result);
+                    ++$translated;
+                }
+            }
+        }
+
+        return new TranslationResult($provider->getName(), $from, $to, count($segments), $translated, $skipped, $characters);
+    }
+
+    /**
+     * @param array<int, true> $visited
+     *
+     * @return list<Segment>
+     */
+    private function collect(object $object, array &$visited): array
+    {
+        if (isset($visited[spl_object_id($object)])) {
+            return [];
+        }
+        $visited[spl_object_id($object)] = true;
+
+        $segments = [];
+        foreach ($this->objectTranslators as $translator) {
+            if (!$translator->supports($object)) {
+                continue;
+            }
+            foreach ($translator->extract($object) as $item) {
+                if ($item instanceof Segment) {
+                    $segments[] = $item;
+                } else {
+                    array_push($segments, ...$this->collect($item, $visited));
+                }
+            }
+        }
+
+        return $segments;
+    }
+
+    private function provider(?string $name): TranslationClientInterface
+    {
+        if (null !== $name) {
+            return $this->clients->get($name);
+        }
+
+        return $this->clients->getDefault() ?? throw ClientNotConfiguredException::named('(default)', array_keys($this->clients->all()));
+    }
+}

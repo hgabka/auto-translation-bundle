@@ -1,0 +1,161 @@
+<?php
+
+namespace Hgabka\AutoTranslationBundle\Tests;
+
+use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
+use Hgabka\AutoTranslationBundle\Translation\Translator;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\HttpKernel\Kernel;
+
+/**
+ * The bundle in a small application: the configuration, the attributes and the services together.
+ */
+#[CoversNothing]
+class KernelTest extends TestCase
+{
+    private static string $directory;
+
+    public static function setUpBeforeClass(): void
+    {
+        self::$directory = sys_get_temp_dir() . '/hg_auto_translation_' . bin2hex(random_bytes(4));
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        (new Filesystem())->remove(self::$directory);
+    }
+
+    public function testOnlyTheConfiguredProvidersExist(): void
+    {
+        $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => 'k'], 'claude' => ['api_key' => 'c']]]);
+        $kernel->boot();
+
+        $this->assertSame(['claude', 'deepl'], $this->sorted(array_keys($kernel->getContainer()->get('test_clients')->all())));
+    }
+
+    public function testACustomProviderIsRegisteredByAutoconfiguration(): void
+    {
+        $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => 'k']]], custom: true);
+        $kernel->boot();
+
+        $this->assertSame(['deepl', 'fake'], $this->sorted(array_keys($kernel->getContainer()->get('test_clients')->all())));
+    }
+
+    public function testTranslatesThroughTheConfiguredProviderAndMappedClasses(): void
+    {
+        $kernel = $this->kernel(
+            ['default_client' => 'deepl', 'clients' => ['deepl' => ['api_key' => 'k']], 'objects' => [Plain::class => ['headline' => 'text']]],
+            answers: [['translations' => [['text' => 'Hi']]]],
+        );
+        $kernel->boot();
+        $plain = new Plain();
+
+        $kernel->getContainer()->get('test_translator')->translate($plain, 'en', 'hu');
+
+        $this->assertSame('Hi', $plain->headline);
+        $this->assertSame('Note', $plain->note);
+    }
+
+    public function testTheCommandsAreRegisteredByTheirAttributes(): void
+    {
+        $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => 'k']]], answers: [['translations' => [['text' => 'Hello']]]]);
+        $application = new Application($kernel);
+
+        $translate = new CommandTester($application->find('hgabka:auto-translation:translate'));
+        $translate->execute(['text' => 'Szia', 'to' => 'en', '--from' => 'hu']);
+        $this->assertSame(0, $translate->getStatusCode());
+        $this->assertStringContainsString('Hello', $translate->getDisplay());
+
+        $list = new CommandTester($application->find('hgabka:auto-translation:clients'));
+        $list->execute([]);
+        $this->assertStringContainsString('DeepL', $list->getDisplay());
+    }
+
+    public function testACommandReportsAnUnusableProvider(): void
+    {
+        $kernel = $this->kernel(['clients' => ['deepl' => ['api_key' => 'k']]], answers: []);
+        $application = new Application($kernel);
+
+        $translate = new CommandTester($application->find('hgabka:auto-translation:translate'));
+        $translate->execute(['text' => 'Szia', 'to' => 'en']);
+
+        $this->assertSame(1, $translate->getStatusCode());
+        $this->assertStringContainsString('not reachable', $translate->getDisplay());
+    }
+
+    /**
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private function sorted(array $values): array
+    {
+        sort($values);
+
+        return $values;
+    }
+
+    /**
+     * @param array<string, mixed>       $config
+     * @param list<array<string, mixed>> $answers
+     */
+    private function kernel(array $config, bool $custom = false, array $answers = []): Kernel
+    {
+        $directory = self::$directory . '/' . md5(serialize([$config, $custom, $answers]) . $this->name());
+
+        return new class($config, $directory, $custom, $answers) extends Kernel {
+            use MicroKernelTrait;
+
+            /**
+             * @param array<string, mixed>       $config
+             * @param list<array<string, mixed>> $answers
+             */
+            public function __construct(private readonly array $config, private readonly string $directory, private readonly bool $custom, private readonly array $answers)
+            {
+                parent::__construct('test_' . substr(md5($directory), 0, 8), false);
+            }
+
+            public function registerBundles(): iterable
+            {
+                return [new FrameworkBundle(), new HgabkaAutoTranslationBundle()];
+            }
+
+            public function getCacheDir(): string
+            {
+                return $this->directory . '/cache';
+            }
+
+            public function getLogDir(): string
+            {
+                return $this->directory . '/log';
+            }
+
+            public function getProjectDir(): string
+            {
+                return $this->directory;
+            }
+
+            protected function configureContainer(ContainerConfigurator $container): void
+            {
+                $container->extension('framework', ['secret' => 's', 'test' => false]);
+                $container->extension('hgabka_auto_translation', $this->config);
+
+                $services = $container->services();
+                $services->alias('test_clients', ClientProvider::class)->public();
+                $services->alias('test_translator', Translator::class)->public();
+                $services->set('http_client', ScriptedHttpClient::class)->args([$this->answers]);
+                if ($this->custom) {
+                    $services->set(FakeClient::class)->autoconfigure();
+                }
+            }
+        };
+    }
+}
