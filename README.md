@@ -112,3 +112,4 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 
 ### 8.3.0
 - Új: „Fordítás újra” gomb a szerkesztő műveleti menüjében (`RetranslateMenuListener`); a `hgabka/node-bundle` ^8.15 külön „Fordítás újra” ablakot ad hozzá (forrás nyelv és szolgáltató, „Fordít” gombbal), az alapértelmezett szolgáltató az első választás.
+- Új: `hgabka:auto-translation:deepl-glossary` parancs a DeepL szószedetek kezelésére (`list`, `create`, `delete`).
