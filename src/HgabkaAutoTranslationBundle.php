@@ -35,6 +35,7 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         'Hgabka\\PagePartBundle\\Entity\\ButtonPagePart' => ['linkText' => 'text'],
         'Hgabka\\PagePartBundle\\Entity\\LinkPagePart' => ['text' => 'text'],
         'Hgabka\\PagePartBundle\\Entity\\ImagePagePart' => ['caption' => 'text', 'altText' => 'text'],
+        'Hgabka\\SeoBundle\\Entity\\Seo' => ['metaTitle' => 'text', 'metaDescription' => 'text', 'ogTitle' => 'text', 'ogDescription' => 'text', 'twitterTitle' => 'text', 'twitterDescription' => 'text'],
     ];
 
     protected string $extensionAlias = 'hgabka_auto_translation';
@@ -110,6 +111,9 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         }
         if ($doctrine && isset($bundles['HgabkaNodeBundle'])) {
             $container->import('../config/node.php');
+            if (isset($bundles['HgabkaSeoBundle'])) {
+                $container->import('../config/seo.php');
+            }
         }
 
         // only the configured providers exist

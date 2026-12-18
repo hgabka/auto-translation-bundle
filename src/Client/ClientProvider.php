@@ -29,32 +29,64 @@ final class ClientProvider
     }
 
     /**
+     * The providers that can be used (the ones without an API key are left out).
+     *
      * @return array<string, TranslationClientInterface>
      */
     public function all(): array
     {
+        return array_filter($this->clients, static fn (TranslationClientInterface $client): bool => $client->isConfigured());
+    }
+
+    /**
+     * Every registered provider, the unusable ones too (for the diagnostics).
+     *
+     * @return array<string, TranslationClientInterface>
+     */
+    public function registered(): array
+    {
         return $this->clients;
     }
 
+    /**
+     * Whether the provider is registered and has what it needs.
+     */
     public function has(string $name): bool
+    {
+        return isset($this->clients[$name]) && $this->clients[$name]->isConfigured();
+    }
+
+    /**
+     * Whether the provider is registered at all, usable or not.
+     */
+    public function isRegistered(string $name): bool
     {
         return isset($this->clients[$name]);
     }
 
     public function get(string $name): TranslationClientInterface
     {
-        return $this->clients[$name] ?? throw ClientNotConfiguredException::named($name, array_keys($this->clients));
+        if (!isset($this->clients[$name])) {
+            throw ClientNotConfiguredException::named($name, array_keys($this->all()));
+        }
+        if (!$this->clients[$name]->isConfigured()) {
+            throw ClientNotConfiguredException::withoutCredentials($name);
+        }
+
+        return $this->clients[$name];
     }
 
     /**
-     * The default provider of the configuration, or the only one there is. Null: there is none, or the choice is the user's.
+     * The default provider of the configuration, or the only usable one there is. Null: there is none, or the choice is the user's.
      */
     public function getDefault(): ?TranslationClientInterface
     {
-        if (null !== $this->default) {
-            return $this->get($this->default);
+        if (null !== $this->default && $this->has($this->default)) {
+            return $this->clients[$this->default];
         }
 
-        return 1 === count($this->clients) ? reset($this->clients) : null;
+        $usable = $this->all();
+
+        return 1 === count($usable) ? reset($usable) : null;
     }
 }

@@ -75,6 +75,7 @@ final readonly class Translator
         $translated = 0;
         $skipped = 0;
         $characters = 0;
+        $objects = [];
         foreach ($groups as $format => $byText) {
             $texts = array_map('strval', array_keys($byText));
             $results = $provider->translate($texts, $from, $to, Format::from($format));
@@ -90,11 +91,14 @@ final readonly class Translator
                     }
                     $segment->apply($result);
                     ++$translated;
+                    if (null !== $segment->owner) {
+                        $objects[spl_object_id($segment->owner)] = $segment->owner;
+                    }
                 }
             }
         }
 
-        return new TranslationResult($provider->getName(), $from, $to, count($segments), $translated, $skipped, $characters);
+        return new TranslationResult($provider->getName(), $from, $to, count($segments), $translated, $skipped, $characters, array_values($objects));
     }
 
     /**

@@ -55,7 +55,7 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
 
             yield new Segment($value, $format, static function (string $translated) use ($property, $object): void {
                 $property->setValue($object, $translated);
-            });
+            }, $object);
         }
     }
 

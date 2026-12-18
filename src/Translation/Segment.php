@@ -17,6 +17,8 @@ final readonly class Segment
         public string $text,
         public Format $format,
         private Closure $apply,
+        /** the object the text belongs to (the translated entities need saving) */
+        public ?object $owner = null,
     ) {
     }
 

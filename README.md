@@ -23,7 +23,7 @@ hgabka_auto_translation:
         App\Entity\Project: { summary: text, description: html }
 ```
 
-Csak a megadott szolgáltatók léteznek. Mindegyiknél megadható még a `base_url` (proxy vagy kompatibilis szolgáltatás), a `timeout` és a `locale_map` (az alkalmazás nyelve => a szolgáltató kódja, pl. `en: EN-US`). A DeepL alapból `en` => `EN-GB`, `pt` => `PT-PT`.
+Csak a megadott szolgáltatók léteznek, és csak az kerül felkínálásra, amelynek van API kulcsa: ha a kulcs környezeti változóból jön és az üres (pl. az `.env` üres alapértéke, amíg a szerveren nincs beállítva), a szolgáltató nem jelenik meg az adminban és nem lehet alapértelmezett. A `bin/console hgabka:auto-translation:clients` minden regisztrált szolgáltatót mutat a „Ready” oszlopban. Mindegyiknél megadható még a `base_url` (proxy vagy kompatibilis szolgáltatás), a `timeout` és a `locale_map` (az alkalmazás nyelve => a szolgáltató kódja, pl. `en: EN-US`). A DeepL alapból `en` => `EN-GB`, `pt` => `PT-PT`.
 
 Kipróbálás: `bin/console hgabka:auto-translation:translate "Szia világ" en --from=hu --client=deepl`, a beállított szolgáltatók listája: `bin/console hgabka:auto-translation:clients`.
 
@@ -46,7 +46,7 @@ class Project
 ```
 
 - a `#[Translate]` attribútum a saját osztályokon;
-- az `objects` beállítás (osztály => mező => `text` vagy `html`) azokra az osztályokra, amelyekre nem tehető attribútum; az alosztályokra is vonatkozik. A hgabka bundle-ök osztályai alapból benne vannak: `AbstractPage` (`title`, `pageTitle`), `TextPagePart`, `IntroTextPagePart`, `HeaderPagePart`, `ButtonPagePart`, `LinkPagePart`, `ImagePagePart`;
+- az `objects` beállítás (osztály => mező => `text` vagy `html`) azokra az osztályokra, amelyekre nem tehető attribútum; az alosztályokra is vonatkozik. A hgabka bundle-ök osztályai alapból benne vannak: `AbstractPage` (`title`, `pageTitle`), `TextPagePart`, `IntroTextPagePart`, `HeaderPagePart`, `ButtonPagePart`, `LinkPagePart`, `ImagePagePart` és a `seo-bundle` `Seo` entitása (`metaTitle`, `metaDescription`, `ogTitle`, `ogDescription`, `twitterTitle`, `twitterDescription`; a szerző, a robots, az URL-ek és az extra metaadat nem fordul);
 - gyűjtemények: a `#[TranslateCollection]` attribútum (vagy az `objects` beállításban a `collection` érték) egy olyan property-t jelöl, amely további objektumokat tartalmaz (egy pagepart elemei); az elemeket a saját `#[Translate]` mezőik szerint fordítja. Fontos: a pagepart másolásakor (`copyPageParts`) sima `clone` készül, ezért az elemeket tartalmazó pagepart-oknak a `DeepCloneInterface::deepClone()`-ban le kell másolniuk az elemeket is, különben a másolat és az eredeti ugyanazt a gyűjteményt osztaná, és a fordítás az eredetit írná át;
 - saját `ObjectTranslatorInterface` implementáció (autokonfigurációval regisztrálódik): olyan mezőkre, amit az előző kettő nem ír le (JSON mező, gyűjtemény, számított érték). Az `extract()` szegmenseket és további objektumokat is visszaadhat (egy oldal pagepart-jai, egy gyűjtemény elemei), azokat ugyanígy lefordítja.
 
@@ -61,15 +61,22 @@ A fordítás formátumonként (text/html) csoportosít, ugyanazt a szöveget csa
 
 ## Saját szolgáltató
 
-Elég implementálni a `TranslationClientInterface`-t: autokonfigurációval megjelenik a listában és a felületen. A `translate(array $texts, ?string $from, string $to, Format $format)` a szövegek fordításait adja vissza, ugyanabban a sorrendben.
+Elég implementálni a `TranslationClientInterface`-t (az `isConfigured()` mondja meg, hogy használható-e, pl. van-e kulcsa): autokonfigurációval megjelenik a listában és a felületen. A `translate(array $texts, ?string $from, string $to, Format $format)` a szövegek fordításait adja vissza, ugyanabban a sorrendben.
 
 ## Másolás és fordítás (node-bundle)
 
-Ha a `hgabka/node-bundle` (^8.14) és a Doctrine is telepítve van, a le nem fordított oldal képernyőjén minden szolgáltatóhoz megjelenik a „Másolás és fordítás (DeepL)” link, a „Másolás másik nyelvről” ablakban pedig egy választó. Az oldal és minden pagepart-ja (minden contextben) lefordítva kerül a szerkesztő elé, az új nyelvi változat címe és slugja is a fordított címből jön. Ha a fordítás nem sikerül (kvóta, hiba, nem támogatott nyelv), az oldal fordítás nélkül lemásolódik, és üzenetet kap a szerkesztő. A fordítás mindig piszkozat: érdemes átnézni, mielőtt publikálod.
+Ha a `hgabka/node-bundle` (^8.14) és a Doctrine is telepítve van, a le nem fordított oldal képernyőjén minden szolgáltatóhoz megjelenik a „Másolás és fordítás (DeepL)” link, a „Másolás másik nyelvről” ablakban pedig egy választó. Az oldal, a pagepart-jai (minden contextben) és az SEO adatai (ha a `seo-bundle` is telepítve van) lefordítva kerülnek a szerkesztő elé, az új nyelvi változat címe és slugja is a fordított címből jön. Ha a fordítás nem sikerül (kvóta, hiba, nem támogatott nyelv), az oldal fordítás nélkül lemásolódik, és üzenetet kap a szerkesztő. A fordítás mindig piszkozat: érdemes átnézni, mielőtt publikálod.
 
 Költség: a szolgáltatók karakter vagy token alapján számláznak. A `TranslationResult::$characters` az elküldött karakterek száma, a siker üzenet is kiírja.
 
 ## Tudnivalók
 
 - A Claude kliens az Anthropic Messages API `2026-10-21` verzióját használja, és nem küld `temperature`/`top_p`/`top_k` paramétert (az új verzió elutasítja). A nagy lista darabokban megy, a válasznak pontosan annyi szöveget kell tartalmaznia, mint a kérésnek, különben hiba (nincs csendes eltolódás).
-- Az SEO adatok (meta cím és leírás) külön entitások: ha fordítani kell őket, az `objects` beállítással vagy egy `ObjectTranslatorInterface`-szel adhatók hozzá.
+- Az SEO entitás explicit változáskövetésű (`DEFERRED_EXPLICIT`): a másolás utáni mentés ezért a lefordított entitásokat (`TranslationResult::$objects`) újra `persist`-eli, különben a módosításuk nem kerülne az adatbázisba. Aki a `Translator`-t saját kódból használja és ilyen entitást fordít, tegye ugyanezt a `flush()` előtt.
+
+## Változások
+
+### 8.1.0
+- Az API kulcs nélküli szolgáltató (üres környezeti változó) nem jelenik meg az admin „Másolás és fordítás” lehetőségei között és nem lehet alapértelmezett; kulcs nélküli használata érthető hibaüzenetet ad. Új: `TranslationClientInterface::isConfigured()` (**nem visszafelé kompatibilis** a saját szolgáltatókra: implementálni kell), `ClientProvider::registered()` és `isRegistered()`.
+- Új: az oldal SEO adatainak (`Seo`) fordítása a `seo-bundle` mellett, az `objects` beállítás alapértelmezett leképezésével.
+- Javítás: a lefordított entitások (`TranslationResult::$objects`) újra `persist`-elődnek mentés előtt, így az explicit változáskövetésű `Seo` fordítása is mentődik.

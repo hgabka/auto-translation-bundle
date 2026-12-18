@@ -6,6 +6,7 @@ use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslateListener;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyTranslationProvider;
 use Hgabka\AutoTranslationBundle\Integration\PagePart\PagePartsTranslator;
+use Hgabka\AutoTranslationBundle\Integration\Seo\SeoTranslator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -19,22 +20,24 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 class BundleIntegrationLoadingTest extends TestCase
 {
     /**
-     * @return iterable<string, array{list<string>, bool, bool}>
+     * @return iterable<string, array{list<string>, bool, bool, bool}>
      */
     public static function bundles(): iterable
     {
-        yield 'nothing else' => [[], false, false];
-        yield 'no doctrine' => [['HgabkaNodeBundle', 'HgabkaPagePartBundle'], false, false];
-        yield 'only the page parts' => [['DoctrineBundle', 'HgabkaPagePartBundle'], true, false];
-        yield 'only the nodes' => [['DoctrineBundle', 'HgabkaNodeBundle'], false, true];
-        yield 'both' => [['DoctrineBundle', 'HgabkaNodeBundle', 'HgabkaPagePartBundle'], true, true];
+        yield 'nothing else' => [[], false, false, false];
+        yield 'no doctrine' => [['HgabkaNodeBundle', 'HgabkaPagePartBundle', 'HgabkaSeoBundle'], false, false, false];
+        yield 'only the page parts' => [['DoctrineBundle', 'HgabkaPagePartBundle'], true, false, false];
+        yield 'only the nodes' => [['DoctrineBundle', 'HgabkaNodeBundle'], false, true, false];
+        yield 'the seo needs the nodes' => [['DoctrineBundle', 'HgabkaSeoBundle'], false, false, false];
+        yield 'nodes and seo' => [['DoctrineBundle', 'HgabkaNodeBundle', 'HgabkaSeoBundle'], false, true, true];
+        yield 'everything' => [['DoctrineBundle', 'HgabkaNodeBundle', 'HgabkaPagePartBundle', 'HgabkaSeoBundle'], true, true, true];
     }
 
     /**
      * @param list<string> $bundles
      */
     #[DataProvider('bundles')]
-    public function testTheIntegrationsFollowTheRegisteredBundles(array $bundles, bool $pageParts, bool $nodes): void
+    public function testTheIntegrationsFollowTheRegisteredBundles(array $bundles, bool $pageParts, bool $nodes, bool $seo): void
     {
         $container = new ContainerBuilder(new ParameterBag([
             'kernel.environment' => 'test',
@@ -47,5 +50,6 @@ class BundleIntegrationLoadingTest extends TestCase
         $this->assertSame($pageParts, $container->hasDefinition(PagePartsTranslator::class));
         $this->assertSame($nodes, $container->hasDefinition(CopyTranslateListener::class));
         $this->assertSame($nodes, $container->hasDefinition(CopyTranslationProvider::class));
+        $this->assertSame($seo, $container->hasDefinition(SeoTranslator::class));
     }
 }

@@ -11,8 +11,13 @@ final class FakeClient implements TranslationClientInterface
     /** @var list<array{list<string>, ?string, string, Format}> */
     public array $calls = [];
 
-    public function __construct(private readonly string $name = 'fake', private readonly bool $blank = false)
+    public function __construct(private readonly string $name = 'fake', private readonly bool $blank = false, private readonly bool $configured = true)
     {
+    }
+
+    public function isConfigured(): bool
+    {
+        return $this->configured;
     }
 
     public function getName(): string

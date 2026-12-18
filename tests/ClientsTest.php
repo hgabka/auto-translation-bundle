@@ -197,6 +197,19 @@ class ClientsTest extends TestCase
         $client->translate(['a'], null, 'en');
     }
 
+    public function testAProviderIsConfiguredWithANonBlankKey(): void
+    {
+        $http = $this->http([]);
+
+        $this->assertTrue((new DeeplClient($http, ['api_key' => 'k']))->isConfigured());
+        foreach ([[], ['api_key' => ''], ['api_key' => '  ']] as $options) {
+            $this->assertFalse((new DeeplClient($http, $options))->isConfigured());
+            $this->assertFalse((new GoogleClient($http, $options))->isConfigured());
+            $this->assertFalse((new ClaudeClient($http, $options))->isConfigured());
+            $this->assertFalse((new OpenAiClient($http, $options + ['model' => 'm']))->isConfigured());
+        }
+    }
+
     public function testNothingIsRequestedForNoTexts(): void
     {
         $this->assertSame([], (new DeeplClient($this->http([]), ['api_key' => 'k']))->translate([], null, 'en'));
