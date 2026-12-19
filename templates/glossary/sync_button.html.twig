@@ -1,0 +1,11 @@
+{% if admin.hasAccess('sync') and admin.synchronizable %}
+    <li>
+        <form method="post" action="{{ admin.generateUrl('sync') }}" class="navbar-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('hg_auto_translation_glossary') }}">
+            <button type="submit" class="btn btn-default">
+                <i class="fa fa-refresh" aria-hidden="true"></i>
+                {{ 'hg_auto_translation.glossary.sync'|trans({}, 'HgabkaAutoTranslationBundle') }}
+            </button>
+        </form>
+    </li>
+{% endif %}

@@ -8,6 +8,7 @@ use Hgabka\AutoTranslationBundle\Event\AfterTranslateEvent;
 use Hgabka\AutoTranslationBundle\Event\BeforeTranslateEvent;
 use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Format;
+use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
@@ -29,6 +30,7 @@ final readonly class Translator
         private EventDispatcherInterface $dispatcher,
         private ?CacheItemPoolInterface $memory = null,
         private int $memoryLifetime = 2592000,
+        private ?GlossaryProviderInterface $glossary = null,
     ) {
     }
 
@@ -157,7 +159,14 @@ final readonly class Translator
 
     private function memoryKey(TranslationClientInterface $provider, ?string $from, string $to, Format $format, string $text): string
     {
-        return 'hgabka_translation.' . hash('sha256', implode("\0", [$provider->getName(), $from ?? '', $to, $format->value, $text]));
+        $parts = [$provider->getName(), $from ?? '', $to, $format->value, $text];
+        // a changed glossary must not be answered from the memory
+        $terms = $this->glossary?->getEntries($from, $to) ?? [];
+        if ([] !== $terms) {
+            $parts[] = serialize($terms);
+        }
+
+        return 'hgabka_translation.' . hash('sha256', implode("\0", $parts));
     }
 
     private function remembered(TranslationClientInterface $provider, ?string $from, string $to, Format $format, string $text): ?string

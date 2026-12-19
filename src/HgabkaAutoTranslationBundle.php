@@ -2,10 +2,12 @@
 
 namespace Hgabka\AutoTranslationBundle;
 
+use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
 use Hgabka\AutoTranslationBundle\Client\ClaudeClient;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
 use Hgabka\AutoTranslationBundle\Client\GoogleClient;
 use Hgabka\AutoTranslationBundle\Client\OpenAiClient;
+use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -50,6 +52,20 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         return array_filter(self::DEFAULT_OBJECTS, class_exists(...), ARRAY_FILTER_USE_KEY);
     }
 
+    public function build(ContainerBuilder $container): void
+    {
+        parent::build($container);
+        // the tables of the glossary are mapped only if the glossary integration is on (the parameter says so)
+        if (class_exists(DoctrineOrmMappingsPass::class)) {
+            $container->addCompilerPass(DoctrineOrmMappingsPass::createAttributeMappingDriver(
+                ['Hgabka\\AutoTranslationBundle\\Integration\\Glossary\\Entity'],
+                [__DIR__ . '/Integration/Glossary/Entity'],
+                [],
+                'hgabka_auto_translation.glossary_mapping',
+            ));
+        }
+    }
+
     public function configure(DefinitionConfigurator $definition): void
     {
         $root = $definition->rootNode()->children();
@@ -65,6 +81,15 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
                 ->booleanNode('enabled')->defaultTrue()->end()
                 ->scalarNode('pool')->info('The cache pool that keeps the translations')->defaultValue('cache.app')->end()
                 ->integerNode('lifetime')->info('Seconds')->min(60)->defaultValue(2592000)->end()
+            ->end()
+        ;
+        $root->arrayNode('glossary')
+            ->info('The glossary of the admin (needs Doctrine and SonataDoctrineORMAdminBundle, and the two tables of a migration)')
+            ->addDefaultsIfNotSet()
+            ->children()
+                ->booleanNode('enabled')->defaultTrue()->end()
+                ->scalarNode('name')->info('The name of the glossary at DeepL (if no "glossary_id" is given); give every environment sharing an account its own')->defaultValue(DeeplClient::DEFAULT_GLOSSARY_NAME)->cannotBeEmpty()->end()
+                ->arrayNode('languages')->info('The languages of the admin form, e.g. [hu, en] (empty: the locales of the site from hgabka/utils-bundle, or the enabled locales of the framework)')->scalarPrototype()->end()->end()
             ->end()
         ;
         $root->booleanNode('async')
@@ -141,6 +166,14 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
             }
         }
 
+        if ($doctrine && $config['glossary']['enabled'] && isset($bundles['SonataAdminBundle'], $bundles['SonataDoctrineORMAdminBundle'])) {
+            $container->parameters()
+                ->set('hgabka_auto_translation.glossary_mapping', true)
+                ->set('hgabka_auto_translation.glossary_languages', $config['glossary']['languages'])
+            ;
+            $container->import('../config/glossary.php');
+        }
+
         // the translation memory is a cache pool of the application
         $translator = $container->services()->get(Translator::class);
         $translator->arg('$memory', $config['memory']['enabled'] ? service($config['memory']['pool']) : null);
@@ -151,7 +184,11 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         foreach (self::CLIENTS as $name => $class) {
             if (isset($config['clients'][$name])) {
                 $services->set('hgabka_auto_translation.client.' . $name, $class)
-                    ->args([service('http_client'), $config['clients'][$name] + ['keep' => $config['keep']]])
+                    ->args([
+                        service('http_client'),
+                        $config['clients'][$name] + ['keep' => $config['keep'], 'glossary_name' => $config['glossary']['name']],
+                        service(GlossaryProviderInterface::class)->nullOnInvalid(),
+                    ])
                     ->autoconfigure()
                 ;
             }

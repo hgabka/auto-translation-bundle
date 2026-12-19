@@ -4,18 +4,25 @@ namespace Hgabka\AutoTranslationBundle\Client;
 
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Format;
+use Hgabka\AutoTranslationBundle\Glossary\GlossaryLanguage;
 
 /**
- * Options: api_key (a key ending with ":fx" is a free one), formality, glossary_id, base_url, locale_map, timeout.
+ * Options: api_key (a key ending with ":fx" is a free one), formality, glossary_id, glossary_name, base_url, locale_map, timeout.
+ *
+ * The glossaries are the multilingual ones of DeepL (v3): one glossary holds a dictionary for every language pair.
  */
 final class DeeplClient extends AbstractClient
 {
+    public const string DEFAULT_GLOSSARY_NAME = 'hgabka-website';
     private const array TARGET_DEFAULTS = ['en' => 'EN-GB', 'pt' => 'PT-PT', 'zh' => 'ZH-HANS', 'no' => 'NB'];
 
     private const array LANGUAGES = [
         'AR', 'BG', 'CS', 'DA', 'DE', 'EL', 'EN', 'ES', 'ET', 'FI', 'FR', 'HU', 'ID', 'IT', 'JA', 'KO', 'LT', 'LV',
         'NB', 'NL', 'PL', 'PT', 'RO', 'RU', 'SK', 'SL', 'SV', 'TR', 'UK', 'ZH',
     ];
+
+    /** @var null|array{id: string, pairs: list<array{from: string, to: string}>}|false null: not asked yet, false: there is none */
+    private array|false|null $remoteGlossary = null;
 
     public function getName(): string
     {
@@ -34,6 +41,7 @@ final class DeeplClient extends AbstractClient
 
     public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
     {
+        $glossaryId = $this->glossaryIdFor($from, $to);
         $translated = [];
         foreach ($this->chunk($texts, 40, 30000) as $chunk) {
             $body = ['text' => array_values($chunk), 'target_lang' => $this->targetCode($to)];
@@ -46,8 +54,8 @@ final class DeeplClient extends AbstractClient
             if (!empty($this->options['formality'])) {
                 $body['formality'] = $this->options['formality'];
             }
-            if (!empty($this->options['glossary_id'])) {
-                $body['glossary_id'] = $this->options['glossary_id'];
+            if (null !== $glossaryId) {
+                $body['glossary_id'] = $glossaryId;
             }
 
             $data = $this->requestJson('POST', $this->baseUrl() . '/v2/translate', [
@@ -69,31 +77,29 @@ final class DeeplClient extends AbstractClient
     }
 
     /**
-     * Creates a glossary of one language pair; its id goes to the "glossary_id" option of the client (DeepL uses a glossary
-     * only for the translations of its own language pair).
+     * Creates a glossary of one language pair. To translate with it set its id as the "glossary_id" option.
      *
      * @param array<string, string> $entries source term => target term
      */
     public function createGlossary(string $name, string $from, string $to, array $entries): string
     {
-        $tsv = [];
-        foreach ($entries as $source => $target) {
-            $tsv[] = $source . "\t" . $target;
-        }
-        if ([] === $tsv) {
+        return $this->createMultilingualGlossary($name, [['from' => $this->glossaryCode($from), 'to' => $this->glossaryCode($to), 'entries' => $entries]]);
+    }
+
+    /**
+     * @param list<array{from: string, to: string, entries: array<string, string>}> $dictionaries
+     */
+    public function createMultilingualGlossary(string $name, array $dictionaries): string
+    {
+        if ([] === $dictionaries) {
             throw new TranslationException('A glossary needs at least one entry.');
         }
 
-        $data = $this->requestJson('POST', $this->baseUrl() . '/v2/glossaries', [
+        $data = $this->requestJson('POST', $this->baseUrl() . '/v3/glossaries', [
             'headers' => $this->authHeaders(),
-            'json' => [
-                'name' => $name,
-                'source_lang' => $this->sourceCode($from),
-                'target_lang' => $this->sourceCode($to),
-                'entries' => implode("\n", $tsv),
-                'entries_format' => 'tsv',
-            ],
+            'json' => ['name' => $name, 'dictionaries' => array_map(fn (array $dictionary): array => $this->dictionary($dictionary['from'], $dictionary['to'], $dictionary['entries']), $dictionaries)],
         ]);
+        $this->forgetGlossary();
 
         $id = $data['glossary_id'] ?? null;
         if (!is_string($id) || '' === $id) {
@@ -104,29 +110,153 @@ final class DeeplClient extends AbstractClient
     }
 
     /**
-     * @return list<array{id: string, name: string, from: string, to: string, entries: int}>
+     * Replaces the dictionary of a language pair, or creates it.
+     *
+     * @param array<string, string> $entries
+     */
+    public function replaceDictionary(string $id, string $from, string $to, array $entries): void
+    {
+        $this->requestJson('PUT', $this->glossaryUrl($id) . '/dictionaries', [
+            'headers' => $this->authHeaders(),
+            'json' => $this->dictionary($from, $to, $entries),
+        ]);
+        $this->forgetGlossary();
+    }
+
+    public function deleteDictionary(string $id, string $from, string $to): void
+    {
+        $this->requestJson('DELETE', $this->glossaryUrl($id) . '/dictionaries', [
+            'headers' => $this->authHeaders(),
+            'query' => ['source_lang' => $from, 'target_lang' => $to],
+        ]);
+        $this->forgetGlossary();
+    }
+
+    /**
+     * @return list<array{id: string, name: string, from: string, to: string, entries: int}> a row for every dictionary
      */
     public function listGlossaries(): array
     {
-        $data = $this->requestJson('GET', $this->baseUrl() . '/v2/glossaries', ['headers' => $this->authHeaders()]);
-
-        $glossaries = [];
-        foreach ($data['glossaries'] ?? [] as $glossary) {
-            $glossaries[] = [
-                'id' => (string) ($glossary['glossary_id'] ?? ''),
-                'name' => (string) ($glossary['name'] ?? ''),
-                'from' => (string) ($glossary['source_lang'] ?? ''),
-                'to' => (string) ($glossary['target_lang'] ?? ''),
-                'entries' => (int) ($glossary['entry_count'] ?? 0),
-            ];
+        $rows = [];
+        foreach ($this->fetchGlossaries() as $glossary) {
+            foreach ($glossary['dictionaries'] ?? [] as $dictionary) {
+                $rows[] = [
+                    'id' => (string) ($glossary['glossary_id'] ?? ''),
+                    'name' => (string) ($glossary['name'] ?? ''),
+                    'from' => strtolower((string) ($dictionary['source_lang'] ?? '')),
+                    'to' => strtolower((string) ($dictionary['target_lang'] ?? '')),
+                    'entries' => (int) ($dictionary['entry_count'] ?? 0),
+                ];
+            }
         }
 
-        return $glossaries;
+        return $rows;
     }
 
     public function deleteGlossary(string $id): void
     {
-        $this->requestJson('DELETE', $this->baseUrl() . '/v2/glossaries/' . rawurlencode($id), ['headers' => $this->authHeaders()]);
+        $this->requestJson('DELETE', $this->glossaryUrl($id), ['headers' => $this->authHeaders()]);
+        $this->forgetGlossary();
+    }
+
+    public function getGlossaryName(): string
+    {
+        return (string) ($this->options['glossary_name'] ?? self::DEFAULT_GLOSSARY_NAME);
+    }
+
+    public function getConfiguredGlossaryId(): ?string
+    {
+        return empty($this->options['glossary_id']) ? null : (string) $this->options['glossary_id'];
+    }
+
+    /**
+     * The glossary of the site: the one of the "glossary_id" option, without it the one with the "glossary_name".
+     *
+     * @return null|array{id: string, pairs: list<array{from: string, to: string}>}
+     */
+    public function findGlossary(): ?array
+    {
+        if (null === $this->remoteGlossary) {
+            $this->remoteGlossary = false;
+            $id = $this->getConfiguredGlossaryId();
+            foreach ($this->fetchGlossaries() as $glossary) {
+                if (null === $id ? ($glossary['name'] ?? null) === $this->getGlossaryName() : ($glossary['glossary_id'] ?? null) === $id) {
+                    $pairs = [];
+                    foreach ($glossary['dictionaries'] ?? [] as $dictionary) {
+                        $pairs[] = ['from' => strtolower((string) ($dictionary['source_lang'] ?? '')), 'to' => strtolower((string) ($dictionary['target_lang'] ?? ''))];
+                    }
+                    $this->remoteGlossary = ['id' => (string) ($glossary['glossary_id'] ?? ''), 'pairs' => $pairs];
+
+                    break;
+                }
+            }
+        }
+
+        return $this->remoteGlossary ?: null;
+    }
+
+    public function forgetGlossary(): void
+    {
+        $this->remoteGlossary = null;
+    }
+
+    /**
+     * The glossary of a translation. With the glossary integration it is sent only if it has a dictionary for the language
+     * pair (DeepL refuses the request otherwise); without it the configured id is sent as it is.
+     */
+    private function glossaryIdFor(?string $from, string $to): ?string
+    {
+        $configured = $this->getConfiguredGlossaryId();
+        if (null === $this->glossary) {
+            return $configured;
+        }
+        // DeepL chooses the dictionary by the source language; nothing is asked if the glossary is not used at all
+        if (null === $from || (null === $configured && [] === $this->glossary->getEntries($from, $to))) {
+            return null;
+        }
+
+        $glossary = $this->findGlossary();
+        $pair = ['from' => $this->glossaryCode($from), 'to' => $this->glossaryCode($to)];
+
+        return null !== $glossary && in_array($pair, $glossary['pairs'], true) ? $glossary['id'] : null;
+    }
+
+    private function glossaryCode(string $locale): string
+    {
+        return GlossaryLanguage::code($this->languageCode($locale));
+    }
+
+    /**
+     * @param array<string, string> $entries
+     *
+     * @return array{source_lang: string, target_lang: string, entries: string, entries_format: string}
+     */
+    private function dictionary(string $from, string $to, array $entries): array
+    {
+        if ([] === $entries) {
+            throw new TranslationException('A glossary needs at least one entry.');
+        }
+        $tsv = [];
+        foreach ($entries as $source => $target) {
+            $tsv[] = $source . "\t" . $target;
+        }
+
+        return ['source_lang' => $from, 'target_lang' => $to, 'entries' => implode("\n", $tsv), 'entries_format' => 'tsv'];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function fetchGlossaries(): array
+    {
+        $data = $this->requestJson('GET', $this->baseUrl() . '/v3/glossaries', ['headers' => $this->authHeaders()]);
+
+        return array_values($data['glossaries'] ?? []);
+    }
+
+    private function glossaryUrl(string $id): string
+    {
+        return $this->baseUrl() . '/v3/glossaries/' . rawurlencode($id);
     }
 
     /**

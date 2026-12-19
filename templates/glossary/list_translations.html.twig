@@ -1,0 +1,7 @@
+{% extends '@SonataAdmin/CRUD/base_list_field.html.twig' %}
+
+{% block field %}
+    {% for translation in value %}
+        <div><span class="label label-default">{{ translation.language }}</span> {{ translation.term }}</div>
+    {% endfor %}
+{% endblock %}

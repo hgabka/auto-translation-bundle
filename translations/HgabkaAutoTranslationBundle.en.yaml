@@ -7,3 +7,33 @@ flash:
     queued: 'The copy is ready, the translation (%client%) is done in the background: reload the page in a few minutes.'
 menu:
     retranslate: 'Translate again'
+hg_auto_translation:
+    glossary:
+        admin_label: 'Glossary'
+        breadcrumb: 'Glossary'
+        source_term: 'Source term'
+        source_language: 'Source language'
+        language: 'Target language'
+        term: 'Translation'
+        translations: 'Translations'
+        enabled: 'Enabled'
+        note: 'Note'
+        locale: 'en'
+        sync: 'Synchronize with DeepL'
+        synced: 'The glossary was sent to DeepL.'
+        sync_failed: 'The glossary could not be synchronized (%pair%): %message%'
+        import: 'Import'
+        import_help: 'The source and the target term in a line, separated by a tab or a comma. An existing term gets the translation of the file.'
+        imported: '%count% entries imported.'
+        skipped: 'Skipped as not valid: %terms%'
+        import_invalid: 'Choose a file and two different languages.'
+        back: 'Back'
+breadcrumb:
+    link_glossary_entry_list: 'Glossary'
+    link_glossary_entry_create: 'New term'
+    link_glossary_entry_edit: 'Edit'
+    link_glossary_entry_delete: 'Delete'
+    link_glossary_entry_import: 'Import'
+# the menu group is translated in the domain of the admin that comes first in it
+hg_translator:
+    group: 'Translations'

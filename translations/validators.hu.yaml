@@ -1,0 +1,5 @@
+hg_auto_translation:
+    glossary:
+        duplicate_term: 'Ez a kifejezés már szerepel a szószedetben.'
+        duplicate_language: 'Minden nyelv csak egyszer szerepelhet, és nem lehet a forrásnyelv.'
+        control_characters: 'A kifejezés nem tartalmazhat tabulátort, sortörést vagy más vezérlőkaraktert.'

@@ -1,0 +1,33 @@
+{% extends '@SonataAdmin/standard_layout.html.twig' %}
+
+{% block sonata_admin_content %}
+    <div class="box box-primary">
+        <div class="box-header with-border">
+            <h3 class="box-title">{{ 'hg_auto_translation.glossary.import'|trans({}, 'HgabkaAutoTranslationBundle') }}</h3>
+        </div>
+        <form method="post" action="{{ admin.generateUrl('import') }}" enctype="multipart/form-data">
+            <input type="hidden" name="_token" value="{{ csrf_token('hg_auto_translation_glossary') }}">
+            <div class="box-body">
+                <p class="help-block">{{ 'hg_auto_translation.glossary.import_help'|trans({}, 'HgabkaAutoTranslationBundle') }}</p>
+                {% for field, label in {from: 'source_language', to: 'language'} %}
+                    <div class="form-group">
+                        <label for="glossary-{{ field }}">{{ ('hg_auto_translation.glossary.' ~ label)|trans({}, 'HgabkaAutoTranslationBundle') }}</label>
+                        <select class="form-control" id="glossary-{{ field }}" name="{{ field }}" required>
+                            {% for name, code in languages %}
+                                <option value="{{ code }}"{% if field == 'to' and loop.index == 2 %} selected{% endif %}>{{ name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endfor %}
+                <div class="form-group">
+                    <label for="glossary-file">TSV / CSV</label>
+                    <input type="file" id="glossary-file" name="file" accept=".tsv,.csv,.txt" required>
+                </div>
+            </div>
+            <div class="box-footer">
+                <button type="submit" class="btn btn-primary">{{ 'hg_auto_translation.glossary.import'|trans({}, 'HgabkaAutoTranslationBundle') }}</button>
+                <a class="btn btn-default" href="{{ admin.generateUrl('list') }}">{{ 'hg_auto_translation.glossary.back'|trans({}, 'HgabkaAutoTranslationBundle') }}</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

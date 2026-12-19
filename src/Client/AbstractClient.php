@@ -3,6 +3,7 @@
 namespace Hgabka\AutoTranslationBundle\Client;
 
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
+use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -15,6 +16,7 @@ abstract class AbstractClient implements TranslationClientInterface
     public function __construct(
         protected readonly HttpClientInterface $http,
         protected readonly array $options = [],
+        protected readonly ?GlossaryProviderInterface $glossary = null,
     ) {
     }
 

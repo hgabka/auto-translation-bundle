@@ -41,6 +41,23 @@ hgabka_auto_translation:
 - **Memória:** ami már le lett fordítva (ugyanaz a szolgáltató, nyelvpár és formátum), azt a bundle nem küldi el és nem fizeti újra (a gombfeliratok, címkék minden oldalon ugyanazok). A `TranslationResult::$fromMemory` mutatja, hány szöveg jött a memóriából; a `characters` csak a ténylegesen elküldött karaktereket számolja. Az üres választ nem jegyzi meg.
 - **`keep`:** a nyelvi modellek (Claude, OpenAI) a promptban megkapják, hogy ezeket a kifejezéseket nem szabad lefordítani. A DeepL-nél ugyanerre a saját szószedete való: a DeepL oldalon létrehozott szószedet azonosítója a `clients.deepl.glossary_id` beállítás (a forrásnyelv megadását kéri). A szószedetet a `hgabka:auto-translation:deepl-glossary` parancs kezeli: `list`, `create <fájl> --name=<név> --from=hu --to=en` (a fájl soraiban a forrás és a cél kifejezés tabulátorral vagy vesszővel elválasztva), `delete <azonosító>`; a `create` kiírja az azonosítót, ez kerül a `glossary_id` beállításba (a DeepL a szószedetet csak a saját nyelvpárjához használja). A Google Translate-nek nincs ilyen opciója.
 
+## Szószedet (glossary)
+
+A szerkesztők az adminban kezelhetik, hogy egy kifejezést minek kell fordítani (Szószedet menüpont). Ehhez `DoctrineBundle` és `sonata-project/doctrine-orm-admin-bundle` kell, valamint a projekt migrációja a két táblához (`bin/console doctrine:migrations:diff`).
+
+```yaml
+hgabka_auto_translation:
+    glossary:
+        enabled: true            # alapból be, ha a függőségek megvannak
+        name: my-site-prod       # a DeepL-es szószedet neve; ami egy fiókon osztozik, kapjon külön nevet
+        languages: [hu, en, de]  # az admin űrlap nyelvei (üresen: az oldal nyelvei a utils-bundle-ből, `requiredlocales`; utils nélkül `framework.enabled_locales`)
+```
+
+- **DeepL:** a helyi bejegyzések a források, a DeepL-es szószedet ezek másolata: mentés, törlés és import után a bundle elküldi (nyelvpáronként a teljes listát), a „Szinkronizálás a DeepL-lel” gombbal és a `hgabka:auto-translation:glossary sync` paranccsal bármikor újraküldhető. A szinkron a DeepL oldalon kézzel felvett bejegyzéseket felülírja. Fordításkor a szószedet csak akkor megy a kéréssel, ha van forrásnyelv és a nyelvpárhoz szótár. A `clients.deepl.glossary_id` megadásával a bundle azt a szószedetet tölti (név helyett).
+- **Claude, OpenAI:** a szövegekben előforduló kifejezések a promptba kerülnek.
+- **Import:** TSV/CSV az adminban vagy `hgabka:auto-translation:glossary import <fájl> --from=hu --to=en`.
+- A nyelvek régió nélkül számítanak (`en_GB` = `en`). A szószedet módosítása után az érintett szövegeket a fordítási memóriából nem adja vissza a bundle; ha a DeepL szinkron elmaradt vagy hibás volt, a javítás után ürítsd a memóriát (`cache:pool:clear cache.app`).
+
 ## Mit fordít
 
 Egy objektum (oldal, pagepart, bármely entitás) fordítható szövegei háromféleképp adhatók meg, és mind együtt érvényes:
@@ -113,3 +130,7 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 ### 8.3.0
 - Új: „Fordítás újra” gomb a szerkesztő műveleti menüjében (`RetranslateMenuListener`); a `hgabka/node-bundle` ^8.15 külön „Fordítás újra” ablakot ad hozzá (forrás nyelv és szolgáltató, „Fordít” gombbal), az alapértelmezett szolgáltató az első választás.
 - Új: `hgabka:auto-translation:deepl-glossary` parancs a DeepL szószedetek kezelésére (`list`, `create`, `delete`).
+
+### 8.4.0
+- Új: szószedet az adminban (DeepL szinkron, a nyelvi modellek promptja, TSV/CSV import, `hgabka:auto-translation:glossary` parancs).
+- A DeepL szószedetek a többnyelvű (v3) API-t használják (`deepl-glossary` parancs is).

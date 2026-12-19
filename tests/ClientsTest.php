@@ -58,21 +58,21 @@ class ClientsTest extends TestCase
     {
         $client = new DeeplClient($this->http([
             ['glossary_id' => 'abc-123'],
-            ['glossaries' => [['glossary_id' => 'abc-123', 'name' => 'terms', 'source_lang' => 'hu', 'target_lang' => 'en', 'entry_count' => 2]]],
+            ['glossaries' => [['glossary_id' => 'abc-123', 'name' => 'terms', 'dictionaries' => [['source_lang' => 'HU', 'target_lang' => 'EN', 'entry_count' => 2]]]]],
             [],
         ]), ['api_key' => 'key:fx']);
 
-        $this->assertSame('abc-123', $client->createGlossary('terms', 'hu_HU', 'en', ['portfólió' => 'portfolio', 'Symfony' => 'Symfony']));
+        $this->assertSame('abc-123', $client->createGlossary('terms', 'hu_HU', 'en_GB', ['portfólió' => 'portfolio', 'Symfony' => 'Symfony']));
         $this->assertSame([['id' => 'abc-123', 'name' => 'terms', 'from' => 'hu', 'to' => 'en', 'entries' => 2]], $client->listGlossaries());
         $client->deleteGlossary('abc-123');
 
-        $this->assertSame('https://api-free.deepl.com/v2/glossaries', $this->requests[0]['url']);
+        $this->assertSame('https://api-free.deepl.com/v3/glossaries', $this->requests[0]['url']);
         $this->assertSame(
-            ['name' => 'terms', 'source_lang' => 'HU', 'target_lang' => 'EN', 'entries' => "portfólió\tportfolio\nSymfony\tSymfony", 'entries_format' => 'tsv'],
+            ['name' => 'terms', 'dictionaries' => [['source_lang' => 'hu', 'target_lang' => 'en', 'entries' => "portfólió\tportfolio\nSymfony\tSymfony", 'entries_format' => 'tsv']]],
             json_decode($this->requests[0]['options']['body'], true),
         );
-        $this->assertSame(['GET', 'https://api-free.deepl.com/v2/glossaries'], [$this->requests[1]['method'], $this->requests[1]['url']]);
-        $this->assertSame(['DELETE', 'https://api-free.deepl.com/v2/glossaries/abc-123'], [$this->requests[2]['method'], $this->requests[2]['url']]);
+        $this->assertSame(['GET', 'https://api-free.deepl.com/v3/glossaries'], [$this->requests[1]['method'], $this->requests[1]['url']]);
+        $this->assertSame(['DELETE', 'https://api-free.deepl.com/v3/glossaries/abc-123'], [$this->requests[2]['method'], $this->requests[2]['url']]);
     }
 
     public function testAGlossaryNeedsEntries(): void
