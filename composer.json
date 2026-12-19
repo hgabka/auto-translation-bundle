@@ -38,11 +38,18 @@
         "symfony/messenger": "*",
         "phpstan/phpstan": "^2.1",
         "knplabs/knp-menu": "^3.8",
-        "sonata-project/admin-bundle": "^4.46"
+        "sonata-project/admin-bundle": "^4.46",
+        "sonata-project/doctrine-orm-admin-bundle": "^4.0",
+        "symfony/validator": "^7.3|^8.0",
+        "symfony/form": "^7.3|^8.0",
+        "doctrine/orm": "^3.4",
+        "symfony/doctrine-bridge": "^7.3|^8.0",
+        "phpstan/phpstan-doctrine": "^2.0"
     },
     "suggest": {
         "hgabka/node-bundle": "^8.15 (the \"copy and translate\" of the page copy and the \"translate again\" window)",
-        "hgabka/pagepart-bundle": "Translates the page parts of a page"
+        "hgabka/pagepart-bundle": "Translates the page parts of a page",
+        "sonata-project/doctrine-orm-admin-bundle": "^4.0 (the glossary of the admin, with DoctrineBundle)"
     },
     "autoload": {
         "psr-4": {

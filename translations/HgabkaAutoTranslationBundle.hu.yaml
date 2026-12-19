@@ -7,3 +7,33 @@ flash:
     queued: 'A másolat elkészült, a fordítást (%client%) a háttérben végzi a rendszer, pár perc múlva frissítsd az oldalt.'
 menu:
     retranslate: 'Fordítás újra'
+hg_auto_translation:
+    glossary:
+        admin_label: 'Szószedet'
+        breadcrumb: 'Szószedet'
+        source_term: 'Forrás kifejezés'
+        source_language: 'Forrásnyelv'
+        language: 'Célnyelv'
+        term: 'Fordítás'
+        translations: 'Fordítások'
+        enabled: 'Aktív'
+        note: 'Megjegyzés'
+        locale: 'hu'
+        sync: 'Szinkronizálás a DeepL-lel'
+        synced: 'A szószedet elküldve a DeepL-nek.'
+        sync_failed: 'A szószedet szinkronizálása nem sikerült (%pair%): %message%'
+        import: 'Importálás'
+        import_help: 'Soronként a forrás és a cél kifejezés, tabulátorral vagy vesszővel elválasztva. A már meglévő kifejezés fordítása a fájlbelire cserélődik.'
+        imported: '%count% bejegyzés importálva.'
+        skipped: 'Kimaradt, mert nem érvényes: %terms%'
+        import_invalid: 'Válassz egy fájlt és két különböző nyelvet.'
+        back: 'Vissza'
+breadcrumb:
+    link_glossary_entry_list: 'Szószedet'
+    link_glossary_entry_create: 'Új kifejezés'
+    link_glossary_entry_edit: 'Szerkesztés'
+    link_glossary_entry_delete: 'Törlés'
+    link_glossary_entry_import: 'Importálás'
+# the menu group is translated in the domain of the admin that comes first in it
+hg_translator:
+    group: 'Fordítások'

@@ -5,14 +5,12 @@ namespace Hgabka\AutoTranslationBundle\Command;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
+use Hgabka\AutoTranslationBundle\Glossary\GlossaryFile;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
-
-use const FILE_IGNORE_NEW_LINES;
-use const FILE_SKIP_EMPTY_LINES;
 
 /**
  * Glossaries of DeepL: the terms (product names, specialist words) the translation must keep or translate in one way. The id of
@@ -85,15 +83,7 @@ final readonly class DeeplGlossaryCommand
             return Command::FAILURE;
         }
 
-        $entries = [];
-        foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
-            $columns = str_contains($line, "\t") ? explode("\t", $line) : str_getcsv($line, ',', '"', '');
-            $source = trim((string) ($columns[0] ?? ''));
-            $translation = trim((string) ($columns[1] ?? ''));
-            if ('' !== $source && '' !== $translation) {
-                $entries[$source] = $translation;
-            }
-        }
+        $entries = GlossaryFile::parse((string) file_get_contents($file));
 
         $id = $client->createGlossary($name, $from, $to, $entries);
         $io->success(sprintf('Glossary created with %d entries. Set it as the "glossary_id" option of the deepl client: %s', count($entries), $id));

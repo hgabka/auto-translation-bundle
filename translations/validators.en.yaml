@@ -1,0 +1,5 @@
+hg_auto_translation:
+    glossary:
+        duplicate_term: 'The glossary has this term already.'
+        duplicate_language: 'Every language once, and not the source language.'
+        control_characters: 'A term cannot contain tabs, line breaks or other control characters.'
