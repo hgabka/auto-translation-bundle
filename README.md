@@ -54,6 +54,7 @@ hgabka_auto_translation:
 ```
 
 - **DeepL:** a helyi bejegyzések a források, a DeepL-es szószedet ezek másolata: mentés, törlés és import után a bundle elküldi (nyelvpáronként a teljes listát), a „Szinkronizálás a DeepL-lel” gombbal és a `hgabka:auto-translation:glossary sync` paranccsal bármikor újraküldhető. A szinkron a DeepL oldalon kézzel felvett bejegyzéseket felülírja. Fordításkor a szószedet csak akkor megy a kéréssel, ha van forrásnyelv és a nyelvpárhoz szótár. A `clients.deepl.glossary_id` megadásával a bundle azt a szószedetet tölti (név helyett).
+- **Jogosultság:** a Sonata kód `hgabka_auto_translation.admin.glossary` (`GlossaryEntryAdmin::CODE`), a szerepkörök `ROLE_HGABKA_AUTO_TRANSLATION_ADMIN_GLOSSARY_{LIST,CREATE,EDIT,DELETE,ALL}`.
 - **Claude, OpenAI:** a szövegekben előforduló kifejezések a promptba kerülnek.
 - **Import:** TSV/CSV az adminban vagy `hgabka:auto-translation:glossary import <fájl> --from=hu --to=en`.
 - A nyelvek régió nélkül számítanak (`en_GB` = `en`). A szószedet módosítása után az érintett szövegeket a fordítási memóriából nem adja vissza a bundle; ha a DeepL szinkron elmaradt vagy hibás volt, a javítás után ürítsd a memóriát (`cache:pool:clear cache.app`).
@@ -137,3 +138,7 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 
 ### 8.4.1
 - Javítás: a szószedet listájában a műveletek oszlop címe lefordítatlan volt.
+
+### 8.4.2
+- A szószedet admin Sonata kódja `hgabka_auto_translation.admin.glossary` (eddig az osztálynév volt), így a szerepkörei `ROLE_HGABKA_AUTO_TRANSLATION_ADMIN_GLOSSARY_{LIST,CREATE,EDIT,DELETE,ALL}`. **Aki a kódra hivatkozik (jogosultság-lista, biztonsági kezelő), írja át** `GlossaryEntryAdmin::CODE`-ra.
+
