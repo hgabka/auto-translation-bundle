@@ -27,6 +27,8 @@ use Symfony\Contracts\Service\Attribute\Required;
  * @extends AbstractAdmin<GlossaryEntry>
  */
 #[AutoconfigureTag('sonata.admin', [
+    // a short code: the roles come from it (ROLE_HGABKA_AUTO_TRANSLATION_ADMIN_GLOSSARY_*)
+    'code' => GlossaryEntryAdmin::CODE,
     'model_class' => GlossaryEntry::class,
     'controller' => GlossaryEntryAdminController::class,
     'manager_type' => 'orm',
@@ -39,6 +41,8 @@ use Symfony\Contracts\Service\Attribute\Required;
 ])]
 class GlossaryEntryAdmin extends AbstractAdmin
 {
+    public const string CODE = 'hgabka_auto_translation.admin.glossary';
+
     private const array FALLBACK_LANGUAGES = ['hu', 'en', 'de', 'fr', 'es', 'it'];
 
     private GlossarySynchronizer $synchronizer;
