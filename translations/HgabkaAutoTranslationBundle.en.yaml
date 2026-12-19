@@ -16,6 +16,7 @@ hg_auto_translation:
         language: 'Target language'
         term: 'Translation'
         translations: 'Translations'
+        actions: 'Actions'
         enabled: 'Enabled'
         note: 'Note'
         locale: 'en'
