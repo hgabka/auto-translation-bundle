@@ -172,7 +172,7 @@ class GlossaryEntryAdmin extends AbstractAdmin
             ->add('sourceLanguage', null, ['label' => 'hg_auto_translation.glossary.source_language'])
             ->add('translations', null, ['label' => 'hg_auto_translation.glossary.translations', 'template' => '@HgabkaAutoTranslation/glossary/list_translations.html.twig'])
             ->add('enabled', null, ['label' => 'hg_auto_translation.glossary.enabled', 'editable' => false])
-            ->add(ListMapper::NAME_ACTIONS, null, ['actions' => ['edit' => [], 'delete' => []]])
+            ->add(ListMapper::NAME_ACTIONS, null, ['label' => 'hg_auto_translation.glossary.actions', 'actions' => ['edit' => [], 'delete' => []]])
         ;
     }
 

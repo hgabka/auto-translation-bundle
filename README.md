@@ -134,3 +134,6 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 ### 8.4.0
 - Új: szószedet az adminban (DeepL szinkron, a nyelvi modellek promptja, TSV/CSV import, `hgabka:auto-translation:glossary` parancs).
 - A DeepL szószedetek a többnyelvű (v3) API-t használják (`deepl-glossary` parancs is).
+
+### 8.4.1
+- Javítás: a szószedet listájában a műveletek oszlop címe lefordítatlan volt.

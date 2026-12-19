@@ -16,6 +16,7 @@ hg_auto_translation:
         language: 'Célnyelv'
         term: 'Fordítás'
         translations: 'Fordítások'
+        actions: 'Műveletek'
         enabled: 'Aktív'
         note: 'Megjegyzés'
         locale: 'hu'
