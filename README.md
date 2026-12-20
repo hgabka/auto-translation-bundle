@@ -117,6 +117,9 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 
 ## Változások
 
+### 8.4.3
+- A szószedet importáló oldala a projekt admin sablonját használja, nem a Sonata alapértelmezettjét.
+
 ### 8.1.0
 - Az API kulcs nélküli szolgáltató (üres környezeti változó) nem jelenik meg az admin „Másolás és fordítás” lehetőségei között és nem lehet alapértelmezett; kulcs nélküli használata érthető hibaüzenetet ad. Új: `TranslationClientInterface::isConfigured()` (**nem visszafelé kompatibilis** a saját szolgáltatókra: implementálni kell), `ClientProvider::registered()` és `isRegistered()`.
 - Új: az oldal SEO adatainak (`Seo`) fordítása a `seo-bundle` mellett, az `objects` beállítás alapértelmezett leképezésével.
