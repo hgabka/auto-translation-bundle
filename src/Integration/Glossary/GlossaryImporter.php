@@ -34,11 +34,11 @@ final readonly class GlossaryImporter
         foreach (GlossaryFile::parse($content) as $source => $target) {
             $source = (string) $source;
             $entry = $this->repository->findOneBy(['sourceLanguage' => $from, 'sourceTerm' => mb_trim($source)])
-                ?? (new GlossaryEntry())->setSourceLanguage($from)->setSourceTerm($source);
+                ?? new GlossaryEntry()->setSourceLanguage($from)->setSourceTerm($source);
             $translation = $entry->getTranslation($to);
             $previous = $translation?->getTerm();
             if (null === $translation) {
-                $translation = (new GlossaryEntryTranslation())->setLanguage($to);
+                $translation = new GlossaryEntryTranslation()->setLanguage($to);
                 $entry->addTranslation($translation);
             }
             $translation->setTerm($target);

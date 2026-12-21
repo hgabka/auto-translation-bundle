@@ -49,7 +49,7 @@ class BundleIntegrationLoadingTest extends TestCase
             'kernel.bundles' => array_fill_keys($bundles, 'Some\Bundle'),
         ]));
 
-        (new HgabkaAutoTranslationBundle())->getContainerExtension()->load([[]], $container);
+        new HgabkaAutoTranslationBundle()->getContainerExtension()->load([[]], $container);
 
         $this->assertSame($pageParts, $container->hasDefinition(PagePartsTranslator::class));
         $this->assertSame($nodes, $container->hasDefinition(CopyTranslateListener::class));

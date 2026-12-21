@@ -48,7 +48,7 @@ class RetranslateMenuListenerTest extends TestCase
 
     public function testNoButtonWithoutAnActivePage(): void
     {
-        $menu = (new MenuFactory())->createItem('root');
+        $menu = new MenuFactory()->createItem('root');
         $this->listener([new FakeClient()], true)->onActionMenu(new ConfigureActionMenuEvent(new MenuFactory(), $menu, null));
 
         $this->assertSame([], $menu->getChildren());
@@ -63,7 +63,7 @@ class RetranslateMenuListenerTest extends TestCase
         $node = new Node();
         $activeVersion = null;
         foreach ($languages as $language) {
-            $translation = (new NodeTranslation())->setLang($language);
+            $translation = new NodeTranslation()->setLang($language);
             $node->addNodeTranslation($translation);
             if ($language === $active) {
                 $activeVersion = new NodeVersion();
@@ -71,7 +71,7 @@ class RetranslateMenuListenerTest extends TestCase
             }
         }
 
-        $menu = (new MenuFactory())->createItem('root');
+        $menu = new MenuFactory()->createItem('root');
         $this->listener($clients, $copyAccess, $default)->onActionMenu(new ConfigureActionMenuEvent(new MenuFactory(), $menu, $activeVersion));
 
         return $menu;

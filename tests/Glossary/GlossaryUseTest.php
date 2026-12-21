@@ -81,7 +81,7 @@ class GlossaryUseTest extends TestCase
         $translate = static fn (): string => $translator->translateText('Szia', 'en', 'hu', 'fake');
 
         $translate();
-        $cache = (new \ReflectionProperty($translator, 'memory'))->getValue($translator);
+        $cache = new \ReflectionProperty($translator, 'memory')->getValue($translator);
         $this->assertInstanceOf(ArrayAdapter::class, $cache);
         $this->assertCount(1, $cache->getValues());
 

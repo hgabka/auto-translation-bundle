@@ -290,8 +290,8 @@ class CopyTranslateListenerTest extends TestCase
         $original = new PageWithParts(8);
         $original->setTitle('Cím');
 
-        $translation = (new NodeTranslation())->setLang('en')->setTitle($recopy ? 'Régi cím' : 'Cím')->setSlug($recopy ? 'regi-cim' : 'cim');
+        $translation = new NodeTranslation()->setLang('en')->setTitle($recopy ? 'Régi cím' : 'Cím')->setSlug($recopy ? 'regi-cim' : 'cim');
 
-        return [new Node(), $translation, new NodeVersion(), $page, (new NodeTranslation())->setLang('hu'), new NodeVersion(), $original, 'hu'];
+        return [new Node(), $translation, new NodeVersion(), $page, new NodeTranslation()->setLang('hu'), new NodeVersion(), $original, 'hu'];
     }
 }
