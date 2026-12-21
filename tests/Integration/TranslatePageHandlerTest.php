@@ -27,7 +27,7 @@ class TranslatePageHandlerTest extends TestCase
     {
         $page = new PageWithParts();
         $page->setTitle('Cím');
-        $nodeTranslation = (new NodeTranslation())->setLang('en')->setTitle('Cím')->setSlug('cim');
+        $nodeTranslation = new NodeTranslation()->setLang('en')->setTitle('Cím')->setSlug('cim');
         $version = $this->createStub(NodeVersion::class);
         $version->method('getRef')->willReturn($page);
         $version->method('getNodeTranslation')->willReturn($nodeTranslation);
@@ -47,7 +47,7 @@ class TranslatePageHandlerTest extends TestCase
     {
         $page = new PageWithParts();
         $page->setTitle('Cím');
-        $nodeTranslation = (new NodeTranslation())->setLang('en')->setTitle('Old')->setSlug('old');
+        $nodeTranslation = new NodeTranslation()->setLang('en')->setTitle('Old')->setSlug('old');
         $version = $this->createStub(NodeVersion::class);
         $version->method('getRef')->willReturn($page);
         $version->method('getNodeTranslation')->willReturn($nodeTranslation);

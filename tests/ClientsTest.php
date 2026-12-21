@@ -79,7 +79,7 @@ class ClientsTest extends TestCase
     {
         $this->expectException(TranslationException::class);
 
-        (new DeeplClient($this->http([]), ['api_key' => 'k']))->createGlossary('empty', 'hu', 'en', []);
+        new DeeplClient($this->http([]), ['api_key' => 'k'])->createGlossary('empty', 'hu', 'en', []);
     }
 
     public function testDeeplSplitsLongListsAndKeepsTheOrder(): void
@@ -90,7 +90,7 @@ class ClientsTest extends TestCase
             ['translations' => array_map(static fn (int $i): array => ['text' => 'T' . $i], range(41, 45))],
         ];
 
-        $result = (new DeeplClient($this->http($responses), ['api_key' => 'k']))->translate($texts, 'hu', 'de');
+        $result = new DeeplClient($this->http($responses), ['api_key' => 'k'])->translate($texts, 'hu', 'de');
 
         $this->assertCount(2, $this->requests);
         $this->assertSame('T1', $result[0]);
@@ -185,7 +185,7 @@ class ClientsTest extends TestCase
     {
         $answer = ['content' => [['type' => 'text', 'text' => "```json\n{\"translations\": [\"Hi\"]}\n```"]]];
 
-        $this->assertSame(['Hi'], (new ClaudeClient($this->http([$answer]), ['api_key' => 'k']))->translate(['Szia'], null, 'en'));
+        $this->assertSame(['Hi'], new ClaudeClient($this->http([$answer]), ['api_key' => 'k'])->translate(['Szia'], null, 'en'));
     }
 
     public function testClaudeWrongCountOrCutOffAnswerIsAnError(): void
@@ -194,7 +194,7 @@ class ClientsTest extends TestCase
         $this->expectException(TranslationException::class);
         $this->expectExceptionMessage('exactly 2');
 
-        (new ClaudeClient($this->http([$short]), ['api_key' => 'k']))->translate(['a', 'b'], null, 'en');
+        new ClaudeClient($this->http([$short]), ['api_key' => 'k'])->translate(['a', 'b'], null, 'en');
     }
 
     public function testClaudeCutOffAnswerIsAnError(): void
@@ -203,7 +203,7 @@ class ClientsTest extends TestCase
         $this->expectException(TranslationException::class);
         $this->expectExceptionMessage('cut off');
 
-        (new ClaudeClient($this->http([$cut]), ['api_key' => 'k']))->translate(['a'], null, 'en');
+        new ClaudeClient($this->http([$cut]), ['api_key' => 'k'])->translate(['a'], null, 'en');
     }
 
     public function testOpenAiRequestAndAnswer(): void
@@ -229,7 +229,7 @@ class ClientsTest extends TestCase
             ['content' => [['type' => 'text', 'text' => json_encode(['translations' => ['B']])]]],
         ];
 
-        $result = (new ClaudeClient($this->http($answers), ['api_key' => 'k']))->translate([str_repeat('a', 4000), str_repeat('b', 4000)], null, 'en');
+        $result = new ClaudeClient($this->http($answers), ['api_key' => 'k'])->translate([str_repeat('a', 4000), str_repeat('b', 4000)], null, 'en');
 
         $this->assertSame(['A', 'B'], $result);
         $this->assertCount(2, $this->requests);
@@ -259,18 +259,18 @@ class ClientsTest extends TestCase
     {
         $http = $this->http([]);
 
-        $this->assertTrue((new DeeplClient($http, ['api_key' => 'k']))->isConfigured());
+        $this->assertTrue(new DeeplClient($http, ['api_key' => 'k'])->isConfigured());
         foreach ([[], ['api_key' => ''], ['api_key' => '  ']] as $options) {
-            $this->assertFalse((new DeeplClient($http, $options))->isConfigured());
-            $this->assertFalse((new GoogleClient($http, $options))->isConfigured());
-            $this->assertFalse((new ClaudeClient($http, $options))->isConfigured());
-            $this->assertFalse((new OpenAiClient($http, $options + ['model' => 'm']))->isConfigured());
+            $this->assertFalse(new DeeplClient($http, $options)->isConfigured());
+            $this->assertFalse(new GoogleClient($http, $options)->isConfigured());
+            $this->assertFalse(new ClaudeClient($http, $options)->isConfigured());
+            $this->assertFalse(new OpenAiClient($http, $options + ['model' => 'm'])->isConfigured());
         }
     }
 
     public function testNothingIsRequestedForNoTexts(): void
     {
-        $this->assertSame([], (new DeeplClient($this->http([]), ['api_key' => 'k']))->translate([], null, 'en'));
+        $this->assertSame([], new DeeplClient($this->http([]), ['api_key' => 'k'])->translate([], null, 'en'));
         $this->assertSame([], $this->requests);
     }
 

@@ -16,7 +16,7 @@ class GlossaryAdminTagTest extends TestCase
 {
     public function testTheAdminHasAShortCode(): void
     {
-        $tag = (new ReflectionClass(GlossaryEntryAdmin::class))->getAttributes(AutoconfigureTag::class)[0]->getArguments();
+        $tag = new ReflectionClass(GlossaryEntryAdmin::class)->getAttributes(AutoconfigureTag::class)[0]->getArguments();
 
         $this->assertSame('hgabka_auto_translation.admin.glossary', $tag[1]['code']);
     }

@@ -26,9 +26,9 @@ class PagePartsTranslatorTest extends TestCase
     {
         $page = new PageWithParts();
         $page->setTitle('Cím');
-        $text = (new TextPagePart())->setContent('<p>Szöveg</p>');
-        $header = (new HeaderPagePart())->setTitle('Fejléc');
-        $image = (new ImagePagePart())->setCaption('Felirat')->setAltText('Leírás');
+        $text = new TextPagePart()->setContent('<p>Szöveg</p>');
+        $header = new HeaderPagePart()->setTitle('Fejléc');
+        $image = new ImagePagePart()->setCaption('Felirat')->setAltText('Leírás');
 
         $repository = $this->createMock(PagePartRefRepository::class);
         $repository->method('findBy')->willReturn([$this->ref('main'), $this->ref('main'), $this->ref('sidebar')]);
@@ -60,7 +60,7 @@ class PagePartsTranslatorTest extends TestCase
         $em = $this->createMock(EntityManagerInterface::class);
         $em->expects($this->never())->method('getRepository');
 
-        $this->assertSame([], iterator_to_array((new PagePartsTranslator($em))->extract(new PageWithParts(null))));
+        $this->assertSame([], iterator_to_array(new PagePartsTranslator($em)->extract(new PageWithParts(null))));
     }
 
     public function testOnlyPagesWithPagePartsAreSupported(): void
@@ -81,6 +81,6 @@ class PagePartsTranslatorTest extends TestCase
 
     private function ref(string $context): PagePartRef
     {
-        return (new PagePartRef())->setContext($context);
+        return new PagePartRef()->setContext($context);
     }
 }

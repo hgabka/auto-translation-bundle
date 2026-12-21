@@ -29,7 +29,7 @@ class CopyPageCommandTest extends TestCase
     {
         $node = $this->node(['hu']);
         $translations = $this->createMock(NodeTranslationRepository::class);
-        $newTranslation = (new NodeTranslation())->setLang('en')->setTitle('Cím')->setSlug('cim');
+        $newTranslation = new NodeTranslation()->setLang('en')->setTitle('Cím')->setSlug('cim');
         $translations->expects($this->once())->method('createNodeTranslationFor')->with($this->isInstanceOf(PageWithParts::class), 'en', $node, 'auto-translation')->willReturn($newTranslation);
         $translations->expects($this->never())->method('addDraftNodeVersionFor');
 
@@ -45,7 +45,7 @@ class CopyPageCommandTest extends TestCase
     {
         $node = $this->node(['hu', 'en']);
         $translations = $this->createMock(NodeTranslationRepository::class);
-        $existing = (new NodeTranslation())->setLang('en')->setTitle('Old')->setSlug('old');
+        $existing = new NodeTranslation()->setLang('en')->setTitle('Old')->setSlug('old');
         $translations->expects($this->once())->method('addDraftNodeVersionFor')->with($this->isInstanceOf(PageWithParts::class), 'en', $node, 'auto-translation')->willReturn($existing);
         $translations->expects($this->never())->method('createNodeTranslationFor');
 
@@ -82,7 +82,7 @@ class CopyPageCommandTest extends TestCase
             $page->setTitle('Cím');
             $version = $this->createStub(NodeVersion::class);
             $version->method('getRef')->willReturn($page);
-            $translation = (new NodeTranslation())->setLang($language)->setOnline(true);
+            $translation = new NodeTranslation()->setLang($language)->setOnline(true);
             $translation->setPublicNodeVersion($version);
             $node->addNodeTranslation($translation);
         }

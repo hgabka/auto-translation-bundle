@@ -23,7 +23,7 @@ class SeoTranslatorTest extends TestCase
     {
         $page = new PageWithParts();
         $page->setTitle('Cím');
-        $seo = (new Seo())
+        $seo = new Seo()
             ->setMetaTitle('Meta cím')
             ->setMetaDescription('Meta leírás')
             ->setOgTitle('OG cím')

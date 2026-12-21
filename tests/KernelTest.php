@@ -31,7 +31,7 @@ class KernelTest extends TestCase
 
     public static function tearDownAfterClass(): void
     {
-        (new Filesystem())->remove(self::$directory);
+        new Filesystem()->remove(self::$directory);
     }
 
     public function testOnlyTheConfiguredProvidersExist(): void
@@ -79,7 +79,7 @@ class KernelTest extends TestCase
         $this->assertSame(['claude', 'deepl'], $this->sorted(array_map(strval(...), array_keys($clients->registered()))));
         $this->assertSame('claude', $clients->getDefault()?->getName());
 
-        $list = new CommandTester((new Application($kernel))->find('hgabka:auto-translation:clients'));
+        $list = new CommandTester(new Application($kernel)->find('hgabka:auto-translation:clients'));
         $list->execute([]);
         $this->assertStringContainsString('no (no API key)', $list->getDisplay());
     }
