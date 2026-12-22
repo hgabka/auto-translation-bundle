@@ -4,7 +4,11 @@ namespace Hgabka\AutoTranslationBundle\Client;
 
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
+use Symfony\Contracts\HttpClient\Exception\ClientExceptionInterface;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\RedirectionExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\ServerExceptionInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
@@ -79,6 +83,8 @@ abstract class AbstractClient implements TranslationClientInterface
     /**
      * @param array<string, mixed> $options
      *
+     * @throws TranslationException
+     *
      * @return array<string, mixed>
      */
     protected function requestJson(string $method, string $url, array $options): array
@@ -93,6 +99,12 @@ abstract class AbstractClient implements TranslationClientInterface
     }
 
     /**
+     * @throws ClientExceptionInterface
+     * @throws RedirectionExceptionInterface
+     * @throws ServerExceptionInterface
+     * @throws TranslationException
+     * @throws TransportExceptionInterface
+     *
      * @return array<string, mixed>
      */
     private function decode(ResponseInterface $response): array

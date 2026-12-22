@@ -2,12 +2,21 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Glossary\Admin;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\Exception\ORMException;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Integration\Glossary\GlossaryImporter;
+use InvalidArgumentException;
+use LogicException;
 use Sonata\AdminBundle\Controller\CRUDController;
 use Sonata\AdminBundle\Datagrid\ProxyQueryInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Intl\Exception\MissingResourceException;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Service\Attribute\Required;
 
 /**
@@ -25,6 +34,12 @@ class GlossaryEntryAdminController extends CRUDController
         $this->importer = $importer;
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws InvalidArgumentException
+     * @throws SessionNotFoundException
+     * @throws ClientNotConfiguredException
+     */
     public function syncAction(Request $request): Response
     {
         $this->admin->checkAccess('sync');
@@ -36,6 +51,13 @@ class GlossaryEntryAdminController extends CRUDController
         return $this->redirect($admin->generateUrl('list'));
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws LogicException
+     * @throws MissingResourceException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     */
     public function importAction(Request $request): Response
     {
         $this->admin->checkAccess('import');
@@ -64,6 +86,12 @@ class GlossaryEntryAdminController extends CRUDController
         ]);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws AccessDeniedException
+     * @throws SessionNotFoundException
+     * @throws ClientNotConfiguredException
+     */
     public function batchActionDelete(ProxyQueryInterface $query): Response
     {
         $response = parent::batchActionDelete($query);

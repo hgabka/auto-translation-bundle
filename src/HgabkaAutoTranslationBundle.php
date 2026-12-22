@@ -9,9 +9,12 @@ use Hgabka\AutoTranslationBundle\Client\GoogleClient;
 use Hgabka\AutoTranslationBundle\Client\OpenAiClient;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
+use InvalidArgumentException;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
+use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -66,6 +69,9 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         }
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function configure(DefinitionConfigurator $definition): void
     {
         $root = $definition->rootNode()->children();
@@ -139,6 +145,10 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
 
     /**
      * @param array<string, mixed> $config
+     *
+     * @throws ParameterNotFoundException
+     * @throws ServiceNotFoundException
+     * @throws \Symfony\Component\DependencyInjection\Exception\InvalidArgumentException
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
@@ -195,6 +205,9 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         }
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     private function addCommon(NodeBuilder $client): void
     {
         $client->scalarNode('base_url')->info('Another address of the service (a proxy, a compatible service)');

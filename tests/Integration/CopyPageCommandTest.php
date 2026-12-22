@@ -2,6 +2,13 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
+use PHPUnit\Event\NoPreviousThrowableException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
+use PHPUnit\Framework\UnknownClassOrInterfaceException;
+use PHPUnit\Framework\ExpectationFailedException;
+use RuntimeException;
+use Symfony\Component\Console\Exception\LogicException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
@@ -25,6 +32,16 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[CoversClass(CopyPageCommand::class)]
 class CopyPageCommandTest extends TestCase
 {
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws RuntimeException
+     * @throws UnknownClassOrInterfaceException
+     * @throws LogicException
+     * @throws \Symfony\Component\Console\Exception\InvalidArgumentException
+     */
     public function testALanguageTheNodeDoesNotHaveGetsANewTranslation(): void
     {
         $node = $this->node(['hu']);
@@ -41,6 +58,16 @@ class CopyPageCommandTest extends TestCase
         $this->assertSame('slug-[en]Cím', $newTranslation->getSlug());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws RuntimeException
+     * @throws UnknownClassOrInterfaceException
+     * @throws LogicException
+     * @throws \Symfony\Component\Console\Exception\InvalidArgumentException
+     */
     public function testAnExistingTranslationGetsANewDraftAndKeepsItsAddress(): void
     {
         $node = $this->node(['hu', 'en']);
@@ -55,6 +82,15 @@ class CopyPageCommandTest extends TestCase
         $this->assertSame(['Old', 'old'], [$existing->getTitle(), $existing->getSlug()]);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws RuntimeException
+     * @throws LogicException
+     * @throws \Symfony\Component\Console\Exception\InvalidArgumentException
+     */
     public function testANodeWithoutThePageInTheSourceLanguageIsAnError(): void
     {
         $tester = $this->runCommand($this->node(['hu']), $this->createStub(NodeTranslationRepository::class), ['node' => 7, 'from' => 'de', 'to' => 'en']);
@@ -63,6 +99,15 @@ class CopyPageCommandTest extends TestCase
         $this->assertStringContainsString('has no public page in the language "de"', $tester->getDisplay());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws RuntimeException
+     * @throws LogicException
+     * @throws \Symfony\Component\Console\Exception\InvalidArgumentException
+     */
     public function testAnUnknownProviderIsReported(): void
     {
         $tester = $this->runCommand($this->node(['hu']), $this->createStub(NodeTranslationRepository::class), ['node' => 7, 'from' => 'hu', 'to' => 'en', '--client' => 'nope']);
@@ -73,6 +118,10 @@ class CopyPageCommandTest extends TestCase
 
     /**
      * @param list<string> $languages
+     *
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
      */
     private function node(array $languages): Node
     {
@@ -92,6 +141,12 @@ class CopyPageCommandTest extends TestCase
 
     /**
      * @param array<string, mixed> $input
+     *
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws LogicException
+     * @throws NoPreviousThrowableException
+     * @throws \Symfony\Component\Console\Exception\InvalidArgumentException
      */
     private function runCommand(Node $node, NodeTranslationRepository $translations, array $input): CommandTester
     {

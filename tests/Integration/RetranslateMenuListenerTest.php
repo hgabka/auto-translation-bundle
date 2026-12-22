@@ -2,6 +2,10 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Event\NoPreviousThrowableException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\TranslationClientInterface;
 use Hgabka\AutoTranslationBundle\Integration\Node\RetranslateMenuListener;
@@ -20,6 +24,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[CoversClass(RetranslateMenuListener::class)]
 class RetranslateMenuListenerTest extends TestCase
 {
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws \InvalidArgumentException
+     */
     public function testOneButtonOpensTheTranslateAgainWindow(): void
     {
         $menu = $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl'), new FakeClient('claude'), new FakeClient('google', configured: false)]);
@@ -31,21 +42,49 @@ class RetranslateMenuListenerTest extends TestCase
         $this->assertSame('modal', $button->getLinkAttribute('data-toggle'));
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws \InvalidArgumentException
+     */
     public function testNoButtonWithoutAnotherLanguageToCopyFrom(): void
     {
         $this->assertSame([], $this->menuAfter(['en'], 'en', [new FakeClient()])->getChildren());
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws \InvalidArgumentException
+     */
     public function testNoButtonWithoutAUsableProvider(): void
     {
         $this->assertSame([], $this->menuAfter(['hu', 'en'], 'en', [new FakeClient('deepl', configured: false)])->getChildren());
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws \InvalidArgumentException
+     */
     public function testNoButtonForWhoMayNotCopy(): void
     {
         $this->assertSame([], $this->menuAfter(['hu', 'en'], 'en', [new FakeClient()], copyAccess: false)->getChildren());
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws \InvalidArgumentException
+     */
     public function testNoButtonWithoutAnActivePage(): void
     {
         $menu = new MenuFactory()->createItem('root');
@@ -57,6 +96,11 @@ class RetranslateMenuListenerTest extends TestCase
     /**
      * @param list<string>                     $languages
      * @param list<TranslationClientInterface> $clients
+     *
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws \InvalidArgumentException
      */
     private function menuAfter(array $languages, string $active, array $clients, bool $copyAccess = true, ?string $default = null): ItemInterface
     {
@@ -79,6 +123,10 @@ class RetranslateMenuListenerTest extends TestCase
 
     /**
      * @param list<TranslationClientInterface> $clients
+     *
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
      */
     private function listener(array $clients, bool $copyAccess, ?string $default = null): RetranslateMenuListener
     {

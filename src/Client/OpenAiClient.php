@@ -20,6 +20,9 @@ final class OpenAiClient extends AbstractLlmClient
         return 'OpenAI';
     }
 
+    /**
+     * @throws TranslationException
+     */
     protected function complete(string $system, string $user): string
     {
         $data = $this->requestJson('POST', ($this->options['base_url'] ?? 'https://api.openai.com') . '/v1/chat/completions', [

@@ -23,6 +23,9 @@ final class GoogleClient extends AbstractClient
         return 'Google Translate';
     }
 
+    /**
+     * @throws TranslationException
+     */
     public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
     {
         $translated = [];

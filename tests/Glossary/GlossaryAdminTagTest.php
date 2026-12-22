@@ -2,6 +2,7 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Glossary;
 
+use PHPUnit\Framework\ExpectationFailedException;
 use Hgabka\AutoTranslationBundle\Integration\Glossary\Admin\GlossaryEntryAdmin;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
@@ -14,6 +15,9 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 #[CoversNothing]
 class GlossaryAdminTagTest extends TestCase
 {
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testTheAdminHasAShortCode(): void
     {
         $tag = new ReflectionClass(GlossaryEntryAdmin::class)->getAttributes(AutoconfigureTag::class)[0]->getArguments();

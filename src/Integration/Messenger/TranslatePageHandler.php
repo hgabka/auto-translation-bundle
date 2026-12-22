@@ -2,9 +2,14 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Messenger;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Integration\Node\PageTranslationApplier;
 use Hgabka\NodeBundle\Entity\NodeVersion;
+use Psr\Cache\InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -21,6 +26,13 @@ final readonly class TranslatePageHandler
     ) {
     }
 
+    /**
+     * @throws TranslationException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function __invoke(TranslatePageMessage $message): void
     {
         $version = $this->em->getRepository(NodeVersion::class)->find($message->nodeVersionId);

@@ -5,7 +5,7 @@ namespace Hgabka\AutoTranslationBundle\Glossary;
 /**
  * A glossary belongs to languages, not to their regional variants: "en_GB" and "en" share one.
  */
-final class GlossaryLanguage
+final readonly class GlossaryLanguage
 {
     public static function code(string $locale): string
     {

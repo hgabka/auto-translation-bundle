@@ -10,6 +10,7 @@ use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Format;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Cache\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
@@ -36,6 +37,9 @@ final readonly class Translator
 
     /**
      * @param null|string $client the name of the provider, null: the default one
+     *
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
      */
     public function translate(object $object, string $to, ?string $from = null, ?string $client = null): TranslationResult
     {
@@ -54,6 +58,9 @@ final readonly class Translator
 
     /**
      * Translates a bare text (it does not touch any object).
+     *
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
      */
     public function translateText(string $text, string $to, ?string $from = null, ?string $client = null, Format $format = Format::Text): string
     {
@@ -68,6 +75,8 @@ final readonly class Translator
 
     /**
      * @param list<Segment> $segments
+     *
+     * @throws InvalidArgumentException
      */
     private function run(TranslationClientInterface $provider, array $segments, ?string $from, string $to): TranslationResult
     {
@@ -169,6 +178,9 @@ final readonly class Translator
         return 'hgabka_translation.' . hash('sha256', implode("\0", $parts));
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     private function remembered(TranslationClientInterface $provider, ?string $from, string $to, Format $format, string $text): ?string
     {
         if (null === $this->memory) {
@@ -179,6 +191,9 @@ final readonly class Translator
         return $item->isHit() && is_string($item->get()) ? $item->get() : null;
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     private function remember(TranslationClientInterface $provider, ?string $from, string $to, Format $format, string $text, string $translation): void
     {
         // an empty answer is no translation: it is not worth remembering
@@ -190,6 +205,9 @@ final readonly class Translator
         $this->memory->save($item);
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     */
     private function provider(?string $name): TranslationClientInterface
     {
         if (null !== $name) {

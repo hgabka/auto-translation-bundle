@@ -2,6 +2,11 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Event\NoPreviousThrowableException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use Doctrine\ORM\EntityManagerInterface;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
@@ -19,6 +24,14 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[CoversClass(SeoTranslator::class)]
 class SeoTranslatorTest extends TestCase
 {
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws ClientNotConfiguredException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testTheSeoOfThePageIsTranslatedWithTheDefaultMapping(): void
     {
         $page = new PageWithParts();
@@ -40,6 +53,14 @@ class SeoTranslatorTest extends TestCase
         $this->assertSame([$page, $seo], $result->objects, 'the translated entities are reported, to be saved');
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws ClientNotConfiguredException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testAPageWithoutSeoIsFine(): void
     {
         $page = new PageWithParts();
@@ -50,6 +71,12 @@ class SeoTranslatorTest extends TestCase
         $this->assertSame(1, $result->translated);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     public function testOnlyPagesAreLookedUp(): void
     {
         $em = $this->createMock(EntityManagerInterface::class);
@@ -61,6 +88,9 @@ class SeoTranslatorTest extends TestCase
         $this->assertSame([], iterator_to_array($translator->extract(new PageWithParts(null))), 'a page that is not saved has no seo');
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testTheDefaultMappingCoversTheSeoTexts(): void
     {
         $this->assertSame(
@@ -69,6 +99,11 @@ class SeoTranslatorTest extends TestCase
         );
     }
 
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     private function repository(?Seo $seo): SeoRepository
     {
         $repository = $this->createStub(SeoRepository::class);
@@ -77,6 +112,11 @@ class SeoTranslatorTest extends TestCase
         return $repository;
     }
 
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     private function translator(SeoRepository $repository): Translator
     {
         $em = $this->createStub(EntityManagerInterface::class);

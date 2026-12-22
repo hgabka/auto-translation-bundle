@@ -2,6 +2,7 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests;
 
+use JsonException;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
@@ -12,6 +13,8 @@ final class ScriptedHttpClient extends MockHttpClient
 {
     /**
      * @param list<array<string, mixed>> $answers
+     *
+     * @throws JsonException
      */
     public function __construct(array $answers)
     {

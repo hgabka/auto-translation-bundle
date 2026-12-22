@@ -4,6 +4,7 @@ namespace Hgabka\AutoTranslationBundle\Integration\Glossary;
 
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Integration\Glossary\Repository\GlossaryEntryRepository;
 
@@ -22,12 +23,18 @@ final readonly class GlossarySynchronizer
 
     /**
      * Whether DeepL is configured: without it there is nothing to synchronize.
+     *
+     * @throws ClientNotConfiguredException
      */
     public function isAvailable(): bool
     {
         return $this->clients->has('deepl') && $this->clients->get('deepl') instanceof DeeplClient;
     }
 
+    /**
+     * @throws TranslationException
+     * @throws ClientNotConfiguredException
+     */
     public function synchronize(): GlossarySyncResult
     {
         $this->provider->reset();

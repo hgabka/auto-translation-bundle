@@ -2,6 +2,9 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Glossary;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\Exception\ORMException;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -18,6 +21,11 @@ final readonly class GlossaryCommand
     ) {
     }
 
+    /**
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ClientNotConfiguredException
+     */
     public function __invoke(
         SymfonyStyle $io,
         #[Argument(description: 'sync or import')]

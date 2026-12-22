@@ -2,7 +2,9 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Node;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
@@ -11,6 +13,7 @@ use Hgabka\NodeBundle\Entity\Node;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\NodeBundle\Repository\NodeTranslationRepository;
 use Hgabka\UtilsBundle\Helper\CloneHelper;
+use InvalidArgumentException;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -35,6 +38,13 @@ final readonly class CopyPageCommand
     ) {
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ClientNotConfiguredException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function __invoke(
         SymfonyStyle $io,
         #[Argument(description: 'The id of the node')]
