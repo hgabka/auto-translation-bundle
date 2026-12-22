@@ -2,6 +2,11 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use PHPUnit\Event\NoPreviousThrowableException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
+use PHPUnit\Framework\ExpectationFailedException;
 use Doctrine\ORM\EntityManagerInterface;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
@@ -22,6 +27,14 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[CoversClass(HgabkaAutoTranslationBundle::class)]
 class PagePartsTranslatorTest extends TestCase
 {
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws ClientNotConfiguredException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testThePageAndItsPagePartsOfEveryContextAreTranslatedWithTheDefaultMapping(): void
     {
         $page = new PageWithParts();
@@ -55,6 +68,12 @@ class PagePartsTranslatorTest extends TestCase
         $this->assertSame(5, $result->translated);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     public function testAPageThatIsNotSavedYetHasNoPageParts(): void
     {
         $em = $this->createMock(EntityManagerInterface::class);
@@ -63,6 +82,12 @@ class PagePartsTranslatorTest extends TestCase
         $this->assertSame([], iterator_to_array(new PagePartsTranslator($em)->extract(new PageWithParts(null))));
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     public function testOnlyPagesWithPagePartsAreSupported(): void
     {
         $translator = new PagePartsTranslator($this->createStub(EntityManagerInterface::class));
@@ -71,6 +96,9 @@ class PagePartsTranslatorTest extends TestCase
         $this->assertFalse($translator->supports(new TextPagePart()));
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testTheDefaultMappingCoversTheInstalledPagePartsOfTheBundle(): void
     {
         $defaults = HgabkaAutoTranslationBundle::defaultObjects();

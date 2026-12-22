@@ -4,6 +4,7 @@ namespace Hgabka\AutoTranslationBundle\Command;
 
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryFile;
 use Symfony\Component\Console\Attribute\Argument;
@@ -23,6 +24,9 @@ final readonly class DeeplGlossaryCommand
     {
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     */
     public function __invoke(
         SymfonyStyle $io,
         #[Argument(description: 'list, create or delete')]
@@ -57,6 +61,9 @@ final readonly class DeeplGlossaryCommand
         }
     }
 
+    /**
+     * @throws TranslationException
+     */
     private function list(SymfonyStyle $io, DeeplClient $client): int
     {
         $glossaries = $client->listGlossaries();
@@ -70,6 +77,9 @@ final readonly class DeeplGlossaryCommand
         return Command::SUCCESS;
     }
 
+    /**
+     * @throws TranslationException
+     */
     private function create(SymfonyStyle $io, DeeplClient $client, ?string $file, ?string $name, ?string $from, ?string $to): int
     {
         if (null === $file || null === $name || null === $from || null === $to) {
@@ -91,6 +101,9 @@ final readonly class DeeplGlossaryCommand
         return Command::SUCCESS;
     }
 
+    /**
+     * @throws TranslationException
+     */
     private function delete(SymfonyStyle $io, DeeplClient $client, ?string $id): int
     {
         if (null === $id) {

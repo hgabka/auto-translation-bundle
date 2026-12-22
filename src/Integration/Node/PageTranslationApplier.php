@@ -2,13 +2,17 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Node;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Translation\TranslationResult;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
 use Hgabka\NodeBundle\Entity\HasNodeInterface;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\UtilsBundle\Helper\SlugifierInterface;
+use Psr\Cache\InvalidArgumentException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -29,6 +33,10 @@ final readonly class PageTranslationApplier
      * @param bool $newTranslation the translation of the node was just created from the page (the draft of an existing one keeps its address)
      *
      * @throws TranslationException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
      */
     public function apply(HasNodeInterface $page, NodeTranslation $nodeTranslation, ?string $from, string $client, bool $newTranslation): TranslationResult
     {

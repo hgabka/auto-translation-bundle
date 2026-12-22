@@ -2,9 +2,11 @@
 
 namespace Hgabka\AutoTranslationBundle\Command;
 
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Format;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
+use Psr\Cache\InvalidArgumentException;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -18,6 +20,10 @@ final readonly class TranslateTextCommand
     {
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function __invoke(
         SymfonyStyle $io,
         #[Argument(description: 'The text to translate')]

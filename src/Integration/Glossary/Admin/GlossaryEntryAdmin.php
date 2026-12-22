@@ -2,11 +2,14 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Glossary\Admin;
 
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryLanguage;
 use Hgabka\AutoTranslationBundle\Integration\Glossary\Entity\GlossaryEntry;
 use Hgabka\AutoTranslationBundle\Integration\Glossary\Form\GlossaryEntryTranslationType;
 use Hgabka\AutoTranslationBundle\Integration\Glossary\GlossarySynchronizer;
+use InvalidArgumentException;
+use LogicException;
 use Sonata\AdminBundle\Admin\AbstractAdmin;
 use Sonata\AdminBundle\Datagrid\DatagridInterface;
 use Sonata\AdminBundle\Datagrid\DatagridMapper;
@@ -15,11 +18,14 @@ use Sonata\AdminBundle\Form\FormMapper;
 use Sonata\AdminBundle\Route\RouteCollectionInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
+use Symfony\Component\Intl\Exception\MissingResourceException;
 use Symfony\Component\Intl\Languages;
 use Symfony\Contracts\Service\Attribute\Required;
 
@@ -62,6 +68,8 @@ class GlossaryEntryAdmin extends AbstractAdmin
      *
      * @param list<string> $configured
      * @param list<string> $enabledLocales
+     *
+     * @throws ParameterNotFoundException
      */
     #[Required]
     public function setLanguages(
@@ -77,6 +85,9 @@ class GlossaryEntryAdmin extends AbstractAdmin
         $this->languages = array_values(array_unique(array_map(GlossaryLanguage::code(...), $locales)));
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     */
     public function isSynchronizable(): bool
     {
         return $this->synchronizer->isAvailable();
@@ -84,6 +95,10 @@ class GlossaryEntryAdmin extends AbstractAdmin
 
     /**
      * Sends the glossary to DeepL and tells the result in a flash message. Nothing happens if DeepL is not configured.
+     *
+     * @throws InvalidArgumentException
+     * @throws SessionNotFoundException
+     * @throws ClientNotConfiguredException
      */
     public function synchronize(): void
     {
@@ -107,6 +122,9 @@ class GlossaryEntryAdmin extends AbstractAdmin
     }
 
     /**
+     * @throws InvalidArgumentException
+     * @throws MissingResourceException
+     *
      * @return array<string, string> name => code
      */
     public function getLanguageChoices(): array
@@ -120,6 +138,11 @@ class GlossaryEntryAdmin extends AbstractAdmin
         return $choices;
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws SessionNotFoundException
+     * @throws ClientNotConfiguredException
+     */
     protected function postPersist(object $object): void
     {
         $this->synchronize();
@@ -130,11 +153,21 @@ class GlossaryEntryAdmin extends AbstractAdmin
         $object->touch();
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws SessionNotFoundException
+     * @throws ClientNotConfiguredException
+     */
     protected function postUpdate(object $object): void
     {
         $this->synchronize();
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws SessionNotFoundException
+     * @throws ClientNotConfiguredException
+     */
     protected function postRemove(object $object): void
     {
         $this->synchronize();
@@ -169,6 +202,9 @@ class GlossaryEntryAdmin extends AbstractAdmin
         $sortValues[DatagridInterface::SORT_BY] = 'sourceTerm';
     }
 
+    /**
+     * @throws LogicException
+     */
     protected function configureListFields(ListMapper $list): void
     {
         $list
@@ -180,6 +216,9 @@ class GlossaryEntryAdmin extends AbstractAdmin
         ;
     }
 
+    /**
+     * @throws LogicException
+     */
     protected function configureDatagridFilters(DatagridMapper $filter): void
     {
         $filter
@@ -190,6 +229,10 @@ class GlossaryEntryAdmin extends AbstractAdmin
         ;
     }
 
+    /**
+     * @throws LogicException
+     * @throws MissingResourceException
+     */
     protected function configureFormFields(FormMapper $form): void
     {
         $choices = $this->getLanguageChoices();
@@ -213,6 +256,9 @@ class GlossaryEntryAdmin extends AbstractAdmin
         ;
     }
 
+    /**
+     * @throws SessionNotFoundException
+     */
     private function flash(string $type, string $message): void
     {
         $session = $this->hasRequest() ? $this->getRequest()->getSession() : null;

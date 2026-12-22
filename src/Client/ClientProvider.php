@@ -64,6 +64,9 @@ final class ClientProvider
         return isset($this->clients[$name]);
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     */
     public function get(string $name): TranslationClientInterface
     {
         if (!isset($this->clients[$name])) {

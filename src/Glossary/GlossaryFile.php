@@ -5,7 +5,7 @@ namespace Hgabka\AutoTranslationBundle\Glossary;
 /**
  * The TSV/CSV form of a glossary: the source term and the target term in a line.
  */
-final class GlossaryFile
+final readonly class GlossaryFile
 {
     /**
      * @return array<string, string> source term => target term

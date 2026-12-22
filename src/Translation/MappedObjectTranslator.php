@@ -6,6 +6,7 @@ use Hgabka\AutoTranslationBundle\Attribute\Translate;
 use Hgabka\AutoTranslationBundle\Attribute\TranslateCollection;
 use Hgabka\AutoTranslationBundle\Format;
 use ReflectionClass;
+use ReflectionException;
 use ReflectionProperty;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -27,11 +28,17 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
     ) {
     }
 
+    /**
+     * @throws ReflectionException
+     */
     public function supports(object $object): bool
     {
         return [] !== $this->fields($object::class);
     }
 
+    /**
+     * @throws ReflectionException
+     */
     public function extract(object $object): iterable
     {
         foreach ($this->fields($object::class) as [$property, $format]) {
@@ -61,6 +68,8 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
 
     /**
      * @param class-string $class
+     *
+     * @throws ReflectionException
      *
      * @return list<array{ReflectionProperty, null|Format}>
      */
@@ -102,6 +111,8 @@ final class MappedObjectTranslator implements ObjectTranslatorInterface
 
     /**
      * @param class-string $class
+     *
+     * @throws ReflectionException
      */
     private function findProperty(string $class, string $name): ?ReflectionProperty
     {

@@ -2,6 +2,14 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\Exception\ORMException;
+use Hgabka\AutoTranslationBundle\Exception\TranslationException;
+use PHPUnit\Event\NoPreviousThrowableException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
+use PHPUnit\Framework\ExpectationFailedException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
@@ -23,6 +31,17 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 #[CoversClass(PageTranslationApplier::class)]
 class TranslatePageHandlerTest extends TestCase
 {
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws TranslationException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ClientNotConfiguredException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testTheCopiedPageOfTheVersionIsTranslatedAndSaved(): void
     {
         $page = new PageWithParts();
@@ -43,6 +62,17 @@ class TranslatePageHandlerTest extends TestCase
         $this->assertSame('slug-[en]Cím', $nodeTranslation->getSlug());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws TranslationException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ClientNotConfiguredException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testTheDraftOfAnExistingTranslationKeepsItsAddress(): void
     {
         $page = new PageWithParts();
@@ -58,6 +88,17 @@ class TranslatePageHandlerTest extends TestCase
         $this->assertSame(['Old', 'old'], [$nodeTranslation->getTitle(), $nodeTranslation->getSlug()]);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws TranslationException
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     * @throws ClientNotConfiguredException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testAPageDeletedMeanwhileIsSkipped(): void
     {
         $em = $this->mockedEntityManager(null);
@@ -69,6 +110,11 @@ class TranslatePageHandlerTest extends TestCase
         $this->assertSame([], $client->calls);
     }
 
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     private function mockedEntityManager(?NodeVersion $version): EntityManagerInterface&MockObject
     {
         $repository = $this->createStub(EntityRepository::class);
@@ -79,6 +125,11 @@ class TranslatePageHandlerTest extends TestCase
         return $em;
     }
 
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     private function entityManager(?NodeVersion $version): EntityManagerInterface
     {
         $repository = $this->createStub(EntityRepository::class);
@@ -89,6 +140,11 @@ class TranslatePageHandlerTest extends TestCase
         return $em;
     }
 
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     */
     private function handler(EntityManagerInterface $em, ?FakeClient $client = null): TranslatePageHandler
     {
         $slugifier = $this->createStub(SlugifierInterface::class);

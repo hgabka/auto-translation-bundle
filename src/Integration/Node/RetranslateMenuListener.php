@@ -6,6 +6,7 @@ use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\NodeBundle\Entity\Node;
 use Hgabka\NodeBundle\Event\ConfigureActionMenuEvent;
 use Hgabka\NodeBundle\Event\Events;
+use InvalidArgumentException;
 use Sonata\AdminBundle\Admin\AdminInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -31,6 +32,9 @@ final readonly class RetranslateMenuListener
     ) {
     }
 
+    /**
+     * @throws InvalidArgumentException
+     */
     #[AsEventListener(event: Events::CONFIGURE_ACTION_MENU)]
     public function onActionMenu(ConfigureActionMenuEvent $event): void
     {

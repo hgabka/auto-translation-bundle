@@ -2,7 +2,9 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Glossary;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Exception\ORMException;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryFile;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryLanguage;
 use Hgabka\AutoTranslationBundle\Integration\Glossary\Entity\GlossaryEntry;
@@ -23,6 +25,9 @@ final readonly class GlossaryImporter
     }
 
     /**
+     * @throws ORMException
+     * @throws UniqueConstraintViolationException
+     *
      * @return array{imported: int, skipped: list<string>} the skipped source terms are not valid for a glossary
      */
     public function import(string $content, string $from, string $to): array

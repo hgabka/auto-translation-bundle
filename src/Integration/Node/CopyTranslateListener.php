@@ -2,18 +2,25 @@
 
 namespace Hgabka\AutoTranslationBundle\Integration\Node;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\Exception\ORMException;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Integration\Messenger\TranslatePageMessage;
 use Hgabka\NodeBundle\Event\AbstractCopyPageTranslationNodeEvent;
 use Hgabka\NodeBundle\Event\CopyPageTranslationNodeEvent;
 use Hgabka\NodeBundle\Event\Events;
 use Hgabka\NodeBundle\Event\RecopyPageTranslationNodeEvent;
+use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
+use Symfony\Component\Messenger\Exception\ExceptionInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -38,18 +45,48 @@ final readonly class CopyTranslateListener
     ) {
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     #[AsEventListener(event: Events::COPY_PAGE_TRANSLATION)]
     public function onCopy(CopyPageTranslationNodeEvent $event): void
     {
         $this->translate($event, true);
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     #[AsEventListener(event: Events::RECOPY_PAGE_TRANSLATION)]
     public function onRecopy(RecopyPageTranslationNodeEvent $event): void
     {
         $this->translate($event, false);
     }
 
+    /**
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     private function translate(AbstractCopyPageTranslationNodeEvent $event, bool $newTranslation): void
     {
         $request = $this->requests->getCurrentRequest();
@@ -101,6 +138,9 @@ final readonly class CopyTranslateListener
         ], self::DOMAIN));
     }
 
+    /**
+     * @throws SessionNotFoundException
+     */
     private function flash(string $type, string $message): void
     {
         $request = $this->requests->getCurrentRequest();

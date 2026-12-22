@@ -2,6 +2,16 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\ORM\Exception\ORMException;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
+use Symfony\Component\Messenger\Exception\ExceptionInterface;
+use PHPUnit\Event\NoPreviousThrowableException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
+use PHPUnit\Framework\ExpectationFailedException;
 use Doctrine\ORM\EntityManagerInterface;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\TranslationClientInterface;
@@ -39,6 +49,20 @@ class CopyTranslateListenerTest extends TestCase
 {
     private Session $session;
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testTheCopyIsTranslatedAndTheNewTranslationGetsTheTranslatedAddress(): void
     {
         $event = $this->copyEvent();
@@ -53,6 +77,19 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['success' => ['flash.translated']], $this->session->getFlashBag()->all());
     }
 
+    /**
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testTheTranslatedEntitiesArePersistedAgainBeforeTheFlush(): void
     {
         $event = $this->copyEvent();
@@ -65,6 +102,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->listener($em, [new FakeClient()], ['translate' => 'fake'])->onCopy($event);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testARecopyTranslatesTheDraftOnly(): void
     {
         $event = $this->recopyEvent();
@@ -78,6 +129,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame('regi-cim', $event->getNodeTranslation()->getSlug());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testWithoutTheParameterNothingHappens(): void
     {
         $event = $this->copyEvent();
@@ -92,6 +157,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame([], $this->session->getFlashBag()->all());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testUnknownProviderLeavesTheCopyAndWarns(): void
     {
         $event = $this->copyEvent();
@@ -104,6 +183,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['warning' => ['flash.unknown_client']], $this->session->getFlashBag()->all());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testAProviderWithoutAKeyLeavesTheCopyAndWarnsAboutIt(): void
     {
         $event = $this->copyEvent();
@@ -116,6 +209,9 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['warning' => ['flash.not_configured']], $this->session->getFlashBag()->all());
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testTheDefaultProviderIsTheFirstOptionOfTheWindows(): void
     {
         $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude'), new FakeClient('openai')], 'claude'));
@@ -123,6 +219,9 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['claude', 'deepl', 'openai'], array_keys($provider->getOptions()));
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testWithoutADefaultTheOrderOfTheConfigurationStays(): void
     {
         $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude')]));
@@ -130,6 +229,9 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['deepl', 'claude'], array_keys($provider->getOptions()));
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testTheOptionsOfTheAdminAreOnlyTheUsableProviders(): void
     {
         $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude', configured: false)]));
@@ -137,6 +239,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['deepl' => 'Deepl'], $provider->getOptions());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testAnUnsupportedLanguageLeavesTheCopyAndWarns(): void
     {
         $client = new class implements TranslationClientInterface {
@@ -160,6 +276,9 @@ class CopyTranslateListenerTest extends TestCase
                 return 'en' !== $locale;
             }
 
+            /**
+             * @throws LogicException
+             */
             public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
             {
                 throw new LogicException('must not be called');
@@ -172,6 +291,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['warning' => ['flash.unsupported_language']], $this->session->getFlashBag()->all());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testAFailingTranslationNeverFailsTheCopy(): void
     {
         $client = new class implements TranslationClientInterface {
@@ -195,6 +328,9 @@ class CopyTranslateListenerTest extends TestCase
                 return true;
             }
 
+            /**
+             * @throws TranslationException
+             */
             public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
             {
                 throw new TranslationException('quota exceeded');
@@ -210,6 +346,9 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['error' => ['flash.failed']], $this->session->getFlashBag()->all());
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testTheProvidersAreTheOptionsOfTheAdmin(): void
     {
         $provider = new CopyTranslationProvider(new ClientProvider([new FakeClient('deepl'), new FakeClient('claude')]));
@@ -217,6 +356,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['deepl' => 'Deepl', 'claude' => 'Claude'], $provider->getOptions());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testWithTheQueueTheCopyOnlyGetsAMessage(): void
     {
         $event = $this->copyEvent();
@@ -234,6 +387,20 @@ class CopyTranslateListenerTest extends TestCase
         $this->assertSame(['info' => ['flash.queued']], $this->session->getFlashBag()->all());
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
+     * @throws BadRequestException
+     * @throws ExceptionInterface
+     * @throws \InvalidArgumentException
+     * @throws ClientNotConfiguredException
+     * @throws ORMException
+     * @throws SessionNotFoundException
+     * @throws UniqueConstraintViolationException
+     * @throws \Psr\Cache\InvalidArgumentException
+     */
     public function testTheQueueFlagWithoutABusTranslatesRightAway(): void
     {
         $event = $this->copyEvent();
@@ -247,6 +414,10 @@ class CopyTranslateListenerTest extends TestCase
     /**
      * @param list<TranslationClientInterface> $clients
      * @param array<string, string>            $parameters
+     *
+     * @throws Exception
+     * @throws InvalidArgumentException
+     * @throws NoPreviousThrowableException
      */
     private function listener(EntityManagerInterface $em, array $clients, array $parameters, bool $post = false, bool $async = false, ?MessageBusInterface $bus = null): CopyTranslateListener
     {

@@ -2,6 +2,9 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests;
 
+use Psr\Cache\InvalidArgumentException;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\Exception;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Event\AfterTranslateEvent;
 use Hgabka\AutoTranslationBundle\Event\BeforeTranslateEvent;
@@ -32,6 +35,11 @@ class TranslatorTest extends TestCase
         $this->dispatcher = new EventDispatcher();
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testTranslatesTheMarkedPropertiesInPlace(): void
     {
         $article = new Article('Title', '<p>Body</p>');
@@ -46,6 +54,11 @@ class TranslatorTest extends TestCase
         $this->assertSame(strlen('Title') + strlen('<p>Body</p>'), $result->characters);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testTheObjectsWhoseTextsChangedAreReported(): void
     {
         $changed = new Article('Title', 'Body');
@@ -72,6 +85,11 @@ class TranslatorTest extends TestCase
         $this->assertSame([$changed], $result->objects, 'each object once, and only the ones with a translated text');
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testHtmlAndTextGoInSeparateRequests(): void
     {
         $this->translator()->translate(new Article('Title', '<b>x</b>'), 'en', 'hu');
@@ -81,6 +99,11 @@ class TranslatorTest extends TestCase
         $this->assertSame('hu', $this->client->calls[0][1]);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testPrivatePropertiesOfTheParentsAndTheChildAreFound(): void
     {
         $article = new SpecialArticle('Title', 'Body');
@@ -91,6 +114,11 @@ class TranslatorTest extends TestCase
         $this->assertSame('[de]Title', $article->title);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testTheSameTextIsSentOnce(): void
     {
         $first = new Article('Same', null);
@@ -121,6 +149,11 @@ class TranslatorTest extends TestCase
         $this->assertSame(4, $result->characters);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testEmptyAndMissingValuesAreNotSent(): void
     {
         $this->translator()->translate(new Article('  ', null), 'en');
@@ -128,6 +161,11 @@ class TranslatorTest extends TestCase
         $this->assertSame([], $this->client->calls);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testBlankAnswerLeavesTheTextAsItWas(): void
     {
         $this->client = new FakeClient('fake', blank: true);
@@ -139,6 +177,11 @@ class TranslatorTest extends TestCase
         $this->assertSame([1, 0, 1], [$result->segments, $result->translated, $result->skipped]);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testConfigurationMapsClassesThatCannotCarryTheAttribute(): void
     {
         $plain = new Plain();
@@ -151,6 +194,12 @@ class TranslatorTest extends TestCase
         $this->assertSame('X1', $plain->code);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testConfigurationAppliesToSubclassesAndOverridesTheFormat(): void
     {
         $article = new Article('Title', '<p>x</p>');
@@ -162,6 +211,11 @@ class TranslatorTest extends TestCase
         $this->assertSame(Format::Text, $this->client->calls[0][3]);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testASeparateObjectTranslatorAddsToTheMappedOnes(): void
     {
         $article = new Article('Title', null);
@@ -189,6 +243,11 @@ class TranslatorTest extends TestCase
         $this->assertSame('[en]extra', $article->slug);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testTheObjectsOfAMarkedCollectionAreTranslatedToo(): void
     {
         $first = new Entry('One');
@@ -206,6 +265,11 @@ class TranslatorTest extends TestCase
         $this->assertSame(3, $result->translated);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testACollectionCanBeMarkedInTheConfigurationToo(): void
     {
         $entry = new Entry('One');
@@ -218,6 +282,11 @@ class TranslatorTest extends TestCase
         $this->assertSame('[en]Timeline', $timeline->heading, 'the configuration adds to the attributes');
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testEmptyAndNonObjectCollectionItemsAreSkipped(): void
     {
         $timeline = new Timeline('T', [null, 'text', 5], null);
@@ -227,6 +296,11 @@ class TranslatorTest extends TestCase
         $this->assertSame(1, $result->translated);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testASharedEntryIsTranslatedOnce(): void
     {
         $shared = new Entry('Shared');
@@ -238,6 +312,11 @@ class TranslatorTest extends TestCase
         $this->assertSame(1, $result->segments);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testCyclesAreNotFollowedTwice(): void
     {
         $article = new Article('Title', null);
@@ -262,6 +341,11 @@ class TranslatorTest extends TestCase
         $this->assertSame(1, $result->segments);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testListenersCanRemoveSegmentsAndSeeTheResult(): void
     {
         $this->dispatcher->addListener(BeforeTranslateEvent::class, static function (BeforeTranslateEvent $event): void {
@@ -280,6 +364,12 @@ class TranslatorTest extends TestCase
         $this->assertSame(1, $seen?->translated);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testNamedAndDefaultProviders(): void
     {
         $other = new FakeClient('other');
@@ -293,6 +383,10 @@ class TranslatorTest extends TestCase
         $this->assertCount(1, $this->client->calls);
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testSeveralProvidersWithoutADefaultNeedAChoice(): void
     {
         $translator = $this->translator(clients: [$this->client, new FakeClient('other')]);
@@ -301,6 +395,9 @@ class TranslatorTest extends TestCase
         $translator->translate(new Article('a', null), 'en');
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testOnlyTheProvidersWithAKeyAreOffered(): void
     {
         $provider = new ClientProvider([new FakeClient('deepl'), new FakeClient('claude', configured: false)]);
@@ -312,6 +409,10 @@ class TranslatorTest extends TestCase
         $this->assertTrue($provider->isRegistered('claude'));
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testAProviderWithoutAKeyCannotBeUsed(): void
     {
         $translator = $this->translator(clients: [new FakeClient('deepl', configured: false)]);
@@ -321,6 +422,12 @@ class TranslatorTest extends TestCase
         $translator->translate(new Article('a', null), 'en', null, 'deepl');
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testTheDefaultIsSkippedWhenItHasNoKeyAndTheOnlyUsableOneIsChosen(): void
     {
         $unusable = new FakeClient('deepl', configured: false);
@@ -333,6 +440,10 @@ class TranslatorTest extends TestCase
         $this->assertCount(1, $usable->calls);
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testWithoutAnyUsableProviderThereIsNoDefault(): void
     {
         $translator = $this->translator(clients: [new FakeClient('deepl', configured: false)], default: 'deepl');
@@ -341,6 +452,12 @@ class TranslatorTest extends TestCase
         $translator->translate(new Article('a', null), 'en');
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testATextTranslatedBeforeComesFromTheMemory(): void
     {
         $translator = $this->translator(memory: new ArrayAdapter());
@@ -355,6 +472,12 @@ class TranslatorTest extends TestCase
         $this->assertSame(strlen('Third'), $second->characters, 'only the new text is paid');
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testTheMemoryIsPerProviderLanguageAndFormat(): void
     {
         $memory = new ArrayAdapter();
@@ -374,6 +497,11 @@ class TranslatorTest extends TestCase
         $this->assertCount(3, $deepl->calls);
     }
 
+    /**
+     * @throws Exception
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testABlankAnswerIsNotRemembered(): void
     {
         $blank = new FakeClient('fake', blank: true);
@@ -386,6 +514,12 @@ class TranslatorTest extends TestCase
         $this->assertCount(2, $blank->calls, 'nothing worth remembering: asked again');
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testWithoutAMemoryEverythingIsSent(): void
     {
         $translator = $this->translator();
@@ -397,6 +531,10 @@ class TranslatorTest extends TestCase
         $this->assertSame(0, $result->fromMemory);
     }
 
+    /**
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testUnknownProviderIsReported(): void
     {
         $this->expectException(ClientNotConfiguredException::class);
@@ -405,6 +543,11 @@ class TranslatorTest extends TestCase
         $this->translator()->translate(new Article('a', null), 'en', null, 'nope');
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws ClientNotConfiguredException
+     * @throws InvalidArgumentException
+     */
     public function testTranslateTextReturnsTheTranslation(): void
     {
         $this->assertSame('[en]Szia', $this->translator()->translateText('Szia', 'en', 'hu'));

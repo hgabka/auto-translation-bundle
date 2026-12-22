@@ -2,6 +2,9 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests;
 
+use JsonException;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\Exception;
 use Hgabka\AutoTranslationBundle\Client\AbstractClient;
 use Hgabka\AutoTranslationBundle\Client\ClaudeClient;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
@@ -26,6 +29,11 @@ class ClientsTest extends TestCase
     /** @var list<array{method: string, url: string, options: array<string, mixed>}> */
     private array $requests = [];
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testDeeplSendsTheTextsAndTheHtmlFlag(): void
     {
         $client = new DeeplClient($this->http([['translations' => [['text' => 'Hello'], ['text' => 'World']]]]), ['api_key' => 'key:fx', 'formality' => 'more']);
@@ -41,6 +49,11 @@ class ClientsTest extends TestCase
         );
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testDeeplPaidKeyAndLocaleMap(): void
     {
         $client = new DeeplClient($this->http([['translations' => [['text' => 'x']]]]), ['api_key' => 'paid', 'locale_map' => ['en' => 'EN-US']]);
@@ -54,6 +67,10 @@ class ClientsTest extends TestCase
         $this->assertArrayNotHasKey('tag_handling', $body);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testDeeplCreatesAListsAndDeletesGlossaries(): void
     {
         $client = new DeeplClient($this->http([
@@ -75,6 +92,9 @@ class ClientsTest extends TestCase
         $this->assertSame(['DELETE', 'https://api-free.deepl.com/v3/glossaries/abc-123'], [$this->requests[2]['method'], $this->requests[2]['url']]);
     }
 
+    /**
+     * @throws TranslationException
+     */
     public function testAGlossaryNeedsEntries(): void
     {
         $this->expectException(TranslationException::class);
@@ -82,6 +102,11 @@ class ClientsTest extends TestCase
         new DeeplClient($this->http([]), ['api_key' => 'k'])->createGlossary('empty', 'hu', 'en', []);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testDeeplSplitsLongListsAndKeepsTheOrder(): void
     {
         $texts = array_map(static fn (int $i): string => 'text' . $i, range(1, 45));
@@ -97,6 +122,9 @@ class ClientsTest extends TestCase
         $this->assertSame('T45', $result[44]);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testDeeplSupportedLanguages(): void
     {
         $client = new DeeplClient($this->http([]), ['api_key' => 'k']);
@@ -106,6 +134,11 @@ class ClientsTest extends TestCase
         $this->assertFalse($client->supportsLanguage('xx'));
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testGoogleDecodesTheEntitiesOfPlainText(): void
     {
         $client = new GoogleClient($this->http([['data' => ['translations' => [['translatedText' => 'It&#39;s &amp; fine']]]]]), ['api_key' => 'g']);
@@ -118,6 +151,10 @@ class ClientsTest extends TestCase
         $this->assertSame(['q' => ['Rendben'], 'target' => 'en', 'format' => 'text', 'source' => 'hu'], json_decode($request['options']['body'], true));
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testGoogleKeepsTheMarkupOfHtml(): void
     {
         $client = new GoogleClient($this->http([['data' => ['translations' => [['translatedText' => '<p>It&#39;s</p>']]]]]), ['api_key' => 'g']);
@@ -127,6 +164,12 @@ class ClientsTest extends TestCase
         $this->assertSame('en', json_decode($this->requests[0]['options']['body'], true)['target']);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testClaudeRequestAndAnswer(): void
     {
         $answer = ['content' => [['type' => 'text', 'text' => '{"translations": ["Hello", "<b>World</b>"]}']], 'stop_reason' => 'end_turn'];
@@ -151,6 +194,11 @@ class ClientsTest extends TestCase
         $this->assertSame(['strings' => ['Szia', '<b>Világ</b>']], json_decode($body['messages'][0]['content'], true));
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testTheTermsToKeepGoToTheLanguageModelsInThePrompt(): void
     {
         $answer = ['content' => [['type' => 'text', 'text' => '{"translations": ["Symfony app"]}']]];
@@ -162,6 +210,11 @@ class ClientsTest extends TestCase
         $this->assertStringContainsString('Never translate these terms, keep them exactly as they are: "Symfony", "Ibexa".', $system);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testNoTermsNoSentenceInThePrompt(): void
     {
         $answer = ['choices' => [['message' => ['content' => '{"translations": ["a"]}'], 'finish_reason' => 'stop']]];
@@ -172,6 +225,10 @@ class ClientsTest extends TestCase
         $this->assertStringNotContainsString('Never translate', json_decode($this->requests[0]['options']['body'], true)['messages'][0]['content']);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testDeeplGetsTheGlossary(): void
     {
         $client = new DeeplClient($this->http([['translations' => [['text' => 'x']]]]), ['api_key' => 'k', 'glossary_id' => 'abc-123']);
@@ -181,6 +238,11 @@ class ClientsTest extends TestCase
         $this->assertSame('abc-123', json_decode($this->requests[0]['options']['body'], true)['glossary_id']);
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testClaudeAnswerInACodeBlockIsAccepted(): void
     {
         $answer = ['content' => [['type' => 'text', 'text' => "```json\n{\"translations\": [\"Hi\"]}\n```"]]];
@@ -188,6 +250,10 @@ class ClientsTest extends TestCase
         $this->assertSame(['Hi'], new ClaudeClient($this->http([$answer]), ['api_key' => 'k'])->translate(['Szia'], null, 'en'));
     }
 
+    /**
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testClaudeWrongCountOrCutOffAnswerIsAnError(): void
     {
         $short = ['content' => [['type' => 'text', 'text' => '{"translations": ["one"]}']]];
@@ -197,6 +263,10 @@ class ClientsTest extends TestCase
         new ClaudeClient($this->http([$short]), ['api_key' => 'k'])->translate(['a', 'b'], null, 'en');
     }
 
+    /**
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testClaudeCutOffAnswerIsAnError(): void
     {
         $cut = ['content' => [['type' => 'text', 'text' => '{"translations": ["o']], 'stop_reason' => 'max_tokens'];
@@ -206,6 +276,12 @@ class ClientsTest extends TestCase
         new ClaudeClient($this->http([$cut]), ['api_key' => 'k'])->translate(['a'], null, 'en');
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testOpenAiRequestAndAnswer(): void
     {
         $answer = ['choices' => [['message' => ['content' => '{"translations": ["Hallo"]}'], 'finish_reason' => 'stop']]];
@@ -222,6 +298,12 @@ class ClientsTest extends TestCase
         $this->assertSame('system', $body['messages'][0]['role']);
     }
 
+    /**
+     * @throws Exception
+     * @throws ExpectationFailedException
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function testLlmSplitsBigListsByTheirSize(): void
     {
         $answers = [
@@ -235,6 +317,9 @@ class ClientsTest extends TestCase
         $this->assertCount(2, $this->requests);
     }
 
+    /**
+     * @throws TranslationException
+     */
     public function testServiceErrorsBecomeTranslationExceptions(): void
     {
         $client = new DeeplClient(new MockHttpClient(new MockResponse('{"message":"Quota exceeded"}', ['http_code' => 456])), ['api_key' => 'k']);
@@ -245,6 +330,9 @@ class ClientsTest extends TestCase
         $client->translate(['a'], null, 'en');
     }
 
+    /**
+     * @throws TranslationException
+     */
     public function testUnreachableServiceBecomesATranslationException(): void
     {
         $client = new GoogleClient(new MockHttpClient(new MockResponse('', ['error' => 'connection refused'])), ['api_key' => 'k']);
@@ -255,6 +343,9 @@ class ClientsTest extends TestCase
         $client->translate(['a'], null, 'en');
     }
 
+    /**
+     * @throws ExpectationFailedException
+     */
     public function testAProviderIsConfiguredWithANonBlankKey(): void
     {
         $http = $this->http([]);
@@ -268,6 +359,10 @@ class ClientsTest extends TestCase
         }
     }
 
+    /**
+     * @throws ExpectationFailedException
+     * @throws TranslationException
+     */
     public function testNothingIsRequestedForNoTexts(): void
     {
         $this->assertSame([], new DeeplClient($this->http([]), ['api_key' => 'k'])->translate([], null, 'en'));

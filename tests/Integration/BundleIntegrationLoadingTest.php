@@ -2,6 +2,9 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
+use InvalidArgumentException;
+use LogicException;
+use PHPUnit\Framework\ExpectationFailedException;
 use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
 use Hgabka\AutoTranslationBundle\Integration\Messenger\TranslatePageHandler;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyPageCommand;
@@ -39,6 +42,10 @@ class BundleIntegrationLoadingTest extends TestCase
 
     /**
      * @param list<string> $bundles
+     *
+     * @throws ExpectationFailedException
+     * @throws InvalidArgumentException
+     * @throws LogicException
      */
     #[DataProvider('bundles')]
     public function testTheIntegrationsFollowTheRegisteredBundles(array $bundles, bool $pageParts, bool $nodes, bool $seo): void

@@ -39,6 +39,9 @@ final class DeeplClient extends AbstractClient
         return in_array(strtoupper(explode('-', $this->sourceCode($locale))[0]), self::LANGUAGES, true);
     }
 
+    /**
+     * @throws TranslationException
+     */
     public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
     {
         $glossaryId = $this->glossaryIdFor($from, $to);
@@ -80,6 +83,8 @@ final class DeeplClient extends AbstractClient
      * Creates a glossary of one language pair. To translate with it set its id as the "glossary_id" option.
      *
      * @param array<string, string> $entries source term => target term
+     *
+     * @throws TranslationException
      */
     public function createGlossary(string $name, string $from, string $to, array $entries): string
     {
@@ -88,6 +93,8 @@ final class DeeplClient extends AbstractClient
 
     /**
      * @param list<array{from: string, to: string, entries: array<string, string>}> $dictionaries
+     *
+     * @throws TranslationException
      */
     public function createMultilingualGlossary(string $name, array $dictionaries): string
     {
@@ -113,6 +120,8 @@ final class DeeplClient extends AbstractClient
      * Replaces the dictionary of a language pair, or creates it.
      *
      * @param array<string, string> $entries
+     *
+     * @throws TranslationException
      */
     public function replaceDictionary(string $id, string $from, string $to, array $entries): void
     {
@@ -123,6 +132,9 @@ final class DeeplClient extends AbstractClient
         $this->forgetGlossary();
     }
 
+    /**
+     * @throws TranslationException
+     */
     public function deleteDictionary(string $id, string $from, string $to): void
     {
         $this->requestJson('DELETE', $this->glossaryUrl($id) . '/dictionaries', [
@@ -133,6 +145,8 @@ final class DeeplClient extends AbstractClient
     }
 
     /**
+     * @throws TranslationException
+     *
      * @return list<array{id: string, name: string, from: string, to: string, entries: int}> a row for every dictionary
      */
     public function listGlossaries(): array
@@ -153,6 +167,9 @@ final class DeeplClient extends AbstractClient
         return $rows;
     }
 
+    /**
+     * @throws TranslationException
+     */
     public function deleteGlossary(string $id): void
     {
         $this->requestJson('DELETE', $this->glossaryUrl($id), ['headers' => $this->authHeaders()]);
@@ -171,6 +188,8 @@ final class DeeplClient extends AbstractClient
 
     /**
      * The glossary of the site: the one of the "glossary_id" option, without it the one with the "glossary_name".
+     *
+     * @throws TranslationException
      *
      * @return null|array{id: string, pairs: list<array{from: string, to: string}>}
      */
@@ -203,6 +222,8 @@ final class DeeplClient extends AbstractClient
     /**
      * The glossary of a translation. With the glossary integration it is sent only if it has a dictionary for the language
      * pair (DeepL refuses the request otherwise); without it the configured id is sent as it is.
+     *
+     * @throws TranslationException
      */
     private function glossaryIdFor(?string $from, string $to): ?string
     {
@@ -229,6 +250,8 @@ final class DeeplClient extends AbstractClient
     /**
      * @param array<string, string> $entries
      *
+     * @throws TranslationException
+     *
      * @return array{source_lang: string, target_lang: string, entries: string, entries_format: string}
      */
     private function dictionary(string $from, string $to, array $entries): array
@@ -245,6 +268,8 @@ final class DeeplClient extends AbstractClient
     }
 
     /**
+     * @throws TranslationException
+     *
      * @return list<array<string, mixed>>
      */
     private function fetchGlossaries(): array

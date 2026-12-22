@@ -20,6 +20,10 @@ abstract class AbstractLlmClient extends AbstractClient
     /** a glossary up to this size goes whole into the prompt, of a larger one only the terms found in the texts */
     private const int WHOLE_GLOSSARY = 100;
 
+    /**
+     * @throws JsonException
+     * @throws TranslationException
+     */
     public function translate(array $texts, ?string $from, string $to, Format $format = Format::Text): array
     {
         $translated = [];
@@ -95,6 +99,8 @@ abstract class AbstractLlmClient extends AbstractClient
     }
 
     /**
+     * @throws TranslationException
+     *
      * @return list<string>
      */
     private function parse(string $answer, int $expected): array

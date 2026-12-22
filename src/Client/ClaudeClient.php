@@ -22,6 +22,9 @@ final class ClaudeClient extends AbstractLlmClient
         return 'Claude';
     }
 
+    /**
+     * @throws TranslationException
+     */
     protected function complete(string $system, string $user): string
     {
         $data = $this->requestJson('POST', ($this->options['base_url'] ?? 'https://api.anthropic.com') . '/v1/messages', [
