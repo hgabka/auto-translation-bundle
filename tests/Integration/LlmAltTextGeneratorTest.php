@@ -43,6 +43,21 @@ class LlmAltTextGeneratorTest extends TestCase
         $this->assertSame('data:image/png;base64,' . base64_encode('PIC'), $this->sent[0]['messages'][1]['content'][1]['image_url']['url']);
     }
 
+    public function testTheChosenClientIsUsedAndNotReplaced(): void
+    {
+        $http = $this->http(['choices' => [['message' => ['content' => 'A dog.']]]]);
+        $clients = new ClientProvider([
+            new DeeplClient($http, ['api_key' => 'd']),
+            new ClaudeClient($http, ['api_key' => 'c']),
+            new OpenAiClient($http, ['api_key' => 'o', 'model' => 'm']),
+        ], 'deepl');
+
+        $this->assertSame('A dog.', new LlmAltTextGenerator($clients, 'openai')->generate('PIC', 'image/png', 'en'));
+        $this->assertSame('m', $this->sent[0]['model']);
+        $this->assertFalse(new LlmAltTextGenerator($clients, 'deepl')->isAvailable());
+        $this->assertFalse(new LlmAltTextGenerator($clients, 'unknown')->isAvailable());
+    }
+
     public function testNotAvailableWithoutAKeyOrAModelWhichSees(): void
     {
         $http = $this->http([]);

@@ -149,4 +149,4 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 
 ## Alt szöveg javaslat (8.5.0)
 
-Ha a `hgabka/media-bundle` (^8.17) telepítve van, és be van állítva kulccsal a `claude` vagy az `openai` kliens, a média szerkesztőjében „Javaslat” gomb jelenik meg az alt szöveg mellett. Az alapértelmezett klienst használja, ha az képet is fogad, különben az első olyat, amelyik igen (a DeepL és a Google csak fordít). A kép ilyenkor a szolgáltatóhoz kerül; a védett média nem.
+Ha a `hgabka/media-bundle` (^8.17) telepítve van, és be van állítva kulccsal a `claude` vagy az `openai` kliens, a média szerkesztőjében „Javaslat” gomb jelenik meg az alt szöveg mellett. Az `alt_text_client` beállítás (8.6.0) választja ki a szolgáltatót, a fordítástól függetlenül (`alt_text_client: openai`); ha a megadott nincs beállítva vagy nem fogad képet, nincs gomb. Beállítás nélkül az alapértelmezett klienst használja, ha az képet is fogad, különben az első olyat, amelyik igen (a DeepL és a Google csak fordít). A kép ilyenkor a szolgáltatóhoz kerül; a védett média nem.
