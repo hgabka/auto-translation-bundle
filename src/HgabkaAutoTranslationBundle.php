@@ -81,6 +81,10 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
             ->info('The provider used when nothing else is chosen (empty: the only configured one)')
             ->defaultNull()
         ;
+        $root->scalarNode('alt_text_client')
+            ->info('The provider which describes the pictures for the alternative texts, e.g. openai (empty: the default client if it can see pictures, else the first one which can)')
+            ->defaultNull()
+        ;
         $root->arrayNode('memory')
             ->info('The translation memory: a text that was translated before (same provider, languages and format) is not sent and paid again')
             ->addDefaultsIfNotSet()
@@ -156,6 +160,7 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         $container->parameters()
             ->set('hgabka_auto_translation.default_client', $config['default_client'])
             ->set('hgabka_auto_translation.async', $config['async'])
+            ->set('hgabka_auto_translation.alt_text_client', $config['alt_text_client'])
             ->set('hgabka_auto_translation.objects', array_replace(self::defaultObjects(), $config['objects']))
         ;
 

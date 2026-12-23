@@ -6,15 +6,20 @@ use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\VisionClientInterface;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\MediaBundle\AltText\AltTextGeneratorInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The alternative text of a picture from a language model: the default client if it can see pictures, else the first
- * configured one which can. Without such a client there is no suggestion.
+ * The alternative text of a picture from a language model: the "alt_text_client" of the configuration, without one the
+ * default client if it can see pictures, else the first configured one which can. Without such a client there is no
+ * suggestion.
  */
 readonly class LlmAltTextGenerator implements AltTextGeneratorInterface
 {
-    public function __construct(private ClientProvider $clients)
-    {
+    public function __construct(
+        private ClientProvider $clients,
+        #[Autowire('%hgabka_auto_translation.alt_text_client%')]
+        private ?string $preferred = null,
+    ) {
     }
 
     public function isAvailable(): bool
@@ -42,6 +47,13 @@ readonly class LlmAltTextGenerator implements AltTextGeneratorInterface
 
     private function client(): ?VisionClientInterface
     {
+        // a chosen provider is not replaced: the pictures must not go anywhere else
+        if (null !== $this->preferred) {
+            $preferred = $this->clients->has($this->preferred) ? $this->clients->get($this->preferred) : null;
+
+            return $preferred instanceof VisionClientInterface ? $preferred : null;
+        }
+
         $default = $this->clients->getDefault();
         if ($default instanceof VisionClientInterface) {
             return $default;
