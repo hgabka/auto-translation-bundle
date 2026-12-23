@@ -3,20 +3,22 @@
 namespace Hgabka\AutoTranslationBundle;
 
 use Doctrine\Bundle\DoctrineBundle\DependencyInjection\Compiler\DoctrineOrmMappingsPass;
-use Hgabka\AutoTranslationBundle\Client\ClaudeClient;
+use Hgabka\AiBundle\Client\ClaudeClient;
+use Hgabka\AiBundle\Client\OpenAiClient;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
 use Hgabka\AutoTranslationBundle\Client\GoogleClient;
-use Hgabka\AutoTranslationBundle\Client\OpenAiClient;
+use Hgabka\AutoTranslationBundle\Client\LlmTranslationClient;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
-use Hgabka\MediaBundle\AltText\AltTextGeneratorInterface;
 use InvalidArgumentException;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Exception\ParameterNotFoundException;
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -26,10 +28,14 @@ use const ARRAY_FILTER_USE_KEY;
 
 class HgabkaAutoTranslationBundle extends AbstractBundle
 {
-    /** the built in providers: the name in the configuration => the class */
+    /** the translation services: the name in the configuration => the class */
     private const array CLIENTS = [
         'deepl' => DeeplClient::class,
         'google' => GoogleClient::class,
+    ];
+
+    /** the language models of hgabka/ai-bundle; their keys belong to its configuration */
+    private const array MODELS = [
         'claude' => ClaudeClient::class,
         'openai' => OpenAiClient::class,
     ];
@@ -81,10 +87,6 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
             ->info('The provider used when nothing else is chosen (empty: the only configured one)')
             ->defaultNull()
         ;
-        $root->scalarNode('alt_text_client')
-            ->info('The provider which describes the pictures for the alternative texts, e.g. openai (empty: the default client if it can see pictures, else the first one which can)')
-            ->defaultNull()
-        ;
         $root->arrayNode('memory')
             ->info('The translation memory: a text that was translated before (same provider, languages and format) is not sent and paid again')
             ->addDefaultsIfNotSet()
@@ -134,18 +136,24 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         $google->scalarNode('api_key')->isRequired()->cannotBeEmpty();
         $this->addCommon($google);
 
-        $claude = $clients->arrayNode('claude')->children();
-        $claude->scalarNode('api_key')->isRequired()->cannotBeEmpty();
-        $claude->scalarNode('model')->defaultValue('claude-haiku-5-5');
-        $claude->integerNode('max_tokens')->min(256)->defaultValue(8192);
-        $claude->scalarNode('instructions')->info('Extra rules for the translator model: tone, terms that stay as they are, ...');
-        $this->addCommon($claude);
-
-        $openai = $clients->arrayNode('openai')->children();
-        $openai->scalarNode('api_key')->isRequired()->cannotBeEmpty();
-        $openai->scalarNode('model')->isRequired()->cannotBeEmpty();
-        $openai->scalarNode('instructions');
-        $this->addCommon($openai);
+        foreach (array_keys(self::MODELS) as $name) {
+            $model = $clients->arrayNode($name)
+                ->info('Only what differs for the translation; the key is in hgabka_ai.clients (hgabka/ai-bundle)')
+                ->validate()
+                    ->ifTrue(static fn (array $options): bool => 'openai' === $name && isset($options['api_key']) && !isset($options['model']))
+                    ->thenInvalid('A "model" is needed with the "api_key" of openai.')
+                ->end()
+                ->children()
+            ;
+            $model->scalarNode('api_key')
+                ->cannotBeEmpty()
+                ->setDeprecated('hgabka/auto-translation-bundle', '8.7', 'The "%path%" option is deprecated: give the key in "hgabka_ai.clients" (hgabka/ai-bundle).')
+            ;
+            $model->scalarNode('model')->info('Another model for the translation');
+            $model->integerNode('max_tokens')->min(256);
+            $model->scalarNode('instructions')->info('Extra rules for the translator model: tone, terms that stay as they are, ...');
+            $this->addCommon($model);
+        }
     }
 
     /**
@@ -160,7 +168,7 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         $container->parameters()
             ->set('hgabka_auto_translation.default_client', $config['default_client'])
             ->set('hgabka_auto_translation.async', $config['async'])
-            ->set('hgabka_auto_translation.alt_text_client', $config['alt_text_client'])
+
             ->set('hgabka_auto_translation.objects', array_replace(self::defaultObjects(), $config['objects']))
         ;
 
@@ -171,10 +179,6 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         $doctrine = isset($bundles['DoctrineBundle']);
         if ($doctrine && isset($bundles['HgabkaPagePartBundle'])) {
             $container->import('../config/pagepart.php');
-        }
-        // the suggestion button of the alternative texts in the media library (hgabka/media-bundle 8.17)
-        if (isset($bundles['HgabkaMediaBundle']) && interface_exists(AltTextGeneratorInterface::class)) {
-            $container->import('../config/media.php');
         }
         if ($doctrine && isset($bundles['HgabkaNodeBundle'])) {
             $container->import('../config/node.php');
@@ -201,18 +205,41 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
 
         // only the configured providers exist
         $services = $container->services();
+        $common = ['keep' => $config['keep'], 'glossary_name' => $config['glossary']['name']];
         foreach (self::CLIENTS as $name => $class) {
             if (isset($config['clients'][$name])) {
                 $services->set('hgabka_auto_translation.client.' . $name, $class)
                     ->args([
                         service('http_client'),
-                        $config['clients'][$name] + ['keep' => $config['keep'], 'glossary_name' => $config['glossary']['name']],
+                        $config['clients'][$name] + $common,
                         service(GlossaryProviderInterface::class)->nullOnInvalid(),
                     ])
                     ->autoconfigure()
                 ;
             }
         }
+
+        // the language models of the ai-bundle translate with these options; a key given here (the old way) makes an own one
+        $llm = ['*' => $common];
+        foreach (self::MODELS as $name => $class) {
+            $options = $config['clients'][$name] ?? null;
+            if (null === $options) {
+                continue;
+            }
+            $llm[$name] = $options + $common;
+            if (isset($options['api_key'])) {
+                $services->set('hgabka_auto_translation.client.' . $name, LlmTranslationClient::class)
+                    ->args([
+                        new Definition($class, [new Reference('http_client'), $options]),
+                        service('http_client'),
+                        $options + $common,
+                        service(GlossaryProviderInterface::class)->nullOnInvalid(),
+                    ])
+                    ->autoconfigure()
+                ;
+            }
+        }
+        $container->parameters()->set('hgabka_auto_translation.llm', $llm);
     }
 
     /**

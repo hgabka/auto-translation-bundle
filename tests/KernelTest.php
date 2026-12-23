@@ -12,6 +12,7 @@ use Symfony\Component\DependencyInjection\Exception\ServiceCircularReferenceExce
 use Symfony\Component\DependencyInjection\Exception\ServiceNotFoundException;
 use PHPUnit\Framework\Exception;
 use Symfony\Component\DependencyInjection\Exception\InvalidArgumentException;
+use Hgabka\AiBundle\HgabkaAiBundle;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
@@ -188,6 +189,31 @@ class KernelTest extends TestCase
         $this->assertStringContainsString('not reachable', $translate->getDisplay());
     }
 
+    public function testTheModelsOfTheAiBundleTranslateWithoutAKeyOfTheirOwn(): void
+    {
+        $answer = ['content' => [['type' => 'text', 'text' => '{"translations": ["Hello"]}']]];
+        $kernel = $this->kernel(
+            ['clients' => ['deepl' => ['api_key' => 'k'], 'claude' => ['model' => 'translator-model']]],
+            answers: [$answer],
+            ai: ['clients' => ['claude' => ['api_key' => 'c']]],
+        );
+        $kernel->boot();
+        $clients = $this->clients($kernel);
+
+        $this->assertSame(['claude', 'deepl'], $this->sorted(array_map(strval(...), array_keys($clients->all()))));
+        // the key for the other tasks does not change the translator
+        $this->assertSame('deepl', $clients->getDefault()?->getName());
+        $this->assertSame(['Hello'], $clients->get('claude')->translate(['Szia'], 'hu', 'en'));
+    }
+
+    public function testAModelOfTheAiBundleCanBeTheDefaultTranslator(): void
+    {
+        $kernel = $this->kernel(['default_client' => 'claude', 'clients' => ['deepl' => ['api_key' => 'k']]], ai: ['clients' => ['claude' => ['api_key' => 'c']]]);
+        $kernel->boot();
+
+        $this->assertSame('claude', $this->clients($kernel)->getDefault()?->getName());
+    }
+
     /**
      * @throws Exception
      * @throws ServiceCircularReferenceException
@@ -229,26 +255,28 @@ class KernelTest extends TestCase
     /**
      * @param array<string, mixed>       $config
      * @param list<array<string, mixed>> $answers
+     * @param ?array<string, mixed>      $ai      the configuration of hgabka/ai-bundle, null: not registered
      */
-    private function kernel(array $config, bool $custom = false, array $answers = []): Kernel
+    private function kernel(array $config, bool $custom = false, array $answers = [], ?array $ai = null): Kernel
     {
-        $directory = self::$directory . '/' . md5(serialize([$config, $custom, $answers]) . $this->name());
+        $directory = self::$directory . '/' . md5(serialize([$config, $custom, $answers, $ai]) . $this->name());
 
-        return new class($config, $directory, $custom, $answers) extends Kernel {
+        return new class($config, $directory, $custom, $answers, $ai) extends Kernel {
             use MicroKernelTrait;
 
             /**
              * @param array<string, mixed>       $config
              * @param list<array<string, mixed>> $answers
+             * @param ?array<string, mixed>      $ai
              */
-            public function __construct(private readonly array $config, private readonly string $directory, private readonly bool $custom, private readonly array $answers)
+            public function __construct(private readonly array $config, private readonly string $directory, private readonly bool $custom, private readonly array $answers, private readonly ?array $ai)
             {
                 parent::__construct('test_' . substr(md5($directory), 0, 8), false);
             }
 
             public function registerBundles(): iterable
             {
-                return [new FrameworkBundle(), new HgabkaAutoTranslationBundle()];
+                return [new FrameworkBundle(), new HgabkaAutoTranslationBundle(), ...(null === $this->ai ? [] : [new HgabkaAiBundle()])];
             }
 
             public function getCacheDir(): string
@@ -273,6 +301,9 @@ class KernelTest extends TestCase
             {
                 $container->extension('framework', ['secret' => 's', 'test' => false]);
                 $container->extension('hgabka_auto_translation', $this->config);
+                if (null !== $this->ai) {
+                    $container->extension('hgabka_ai', $this->ai);
+                }
 
                 $services = $container->services();
                 $services->alias('test_clients', ClientProvider::class)->public();

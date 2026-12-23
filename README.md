@@ -12,13 +12,8 @@ hgabka_auto_translation:
             formality: prefer_more               # opcionális
         google:
             api_key: '%env(GOOGLE_TRANSLATE_API_KEY)%'
-        claude:
-            api_key: '%env(ANTHROPIC_API_KEY)%'
-            model: claude-haiku-5-5              # ez az alapértelmezés
+        claude:                                  # nem kötelező, csak a fordítás saját beállításai
             instructions: 'Formal tone, keep product names as they are.'
-        openai:
-            api_key: '%env(OPENAI_API_KEY)%'
-            model: '%env(OPENAI_MODEL)%'         # kötelező
     objects:                                     # lásd lent
         App\Entity\Project: { summary: text, description: html }
 ```
@@ -26,6 +21,37 @@ hgabka_auto_translation:
 Csak a megadott szolgáltatók léteznek, és csak az kerül felkínálásra, amelynek van API kulcsa: ha a kulcs környezeti változóból jön és az üres (pl. az `.env` üres alapértéke, amíg a szerveren nincs beállítva), a szolgáltató nem jelenik meg az adminban és nem lehet alapértelmezett. A `bin/console hgabka:auto-translation:clients` minden regisztrált szolgáltatót mutat a „Ready” oszlopban. Mindegyiknél megadható még a `base_url` (proxy vagy kompatibilis szolgáltatás), a `timeout` és a `locale_map` (az alkalmazás nyelve => a szolgáltató kódja, pl. `en: EN-US`). A DeepL alapból `en` => `EN-GB`, `pt` => `PT-PT`.
 
 Kipróbálás: `bin/console hgabka:auto-translation:translate "Szia világ" en --from=hu --client=deepl`, a beállított szolgáltatók listája: `bin/console hgabka:auto-translation:clients`.
+
+## Claude és OpenAI (hgabka/ai-bundle)
+
+A nyelvi modelleket a [`hgabka/ai-bundle`](https://github.com/hgabka/ai-bundle) adja (a csomag magától települ; a `config/bundles.php`-ba fel kell venni: `Hgabka\AiBundle\HgabkaAiBundle::class => ['all' => true]`). A kulcsuk és a modelljük ott van beállítva, és minden beállított modell választható fordítónak:
+
+```yaml
+# config/packages/hgabka_ai.yaml
+hgabka_ai:
+    clients:
+        claude:
+            api_key: '%env(ANTHROPIC_API_KEY)%'
+        openai:
+            api_key: '%env(OPENAI_API_KEY)%'
+            model: '%env(OPENAI_MODEL)%'
+```
+
+```yaml
+# config/packages/hgabka_auto_translation.yaml
+hgabka_auto_translation:
+    default_client: claude          # ha a fordítás Claude-dal menjen
+    clients:
+        claude:                     # elhagyható
+            model: claude-sonnet-5-6     # a fordításhoz más modell, mint a többi feladathoz
+            instructions: 'Tegeződő hangnem.'
+            locale_map: { en: en-GB }
+            max_tokens: 8192
+```
+
+- A `default_client` nélkül az egyetlen beállított fordítószolgáltatás (pl. DeepL) marad az alapértelmezett akkor is, ha a `hgabka_ai`-ban egy modell is be van állítva más feladatra.
+- **Régi beállítás:** a `clients.claude.api_key` / `clients.openai.api_key` elavult, de még működik (az `openai`-hoz `model` is kell mellé), az `ai-bundle` regisztrálása nélkül is. Átállás: a kulcs a `hgabka_ai.clients` alá kerül, itt legfeljebb a fordítás saját beállításai maradnak.
+- A DeepL és a Google csak fordít; más AI-feladatra (pl. a média alt szövege) nem használhatók, azt az `ai-bundle` intézi.
 
 ## Fordítási memória és ne-fordítsd lista
 
@@ -145,8 +171,10 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 ### 8.4.2
 - A szószedet admin Sonata kódja `hgabka_auto_translation.admin.glossary` (eddig az osztálynév volt), így a szerepkörei `ROLE_HGABKA_AUTO_TRANSLATION_ADMIN_GLOSSARY_{LIST,CREATE,EDIT,DELETE,ALL}`. **Aki a kódra hivatkozik (jogosultság-lista, biztonsági kezelő), írja át** `GlossaryEntryAdmin::CODE`-ra.
 
+### 8.7.0
+- A Claude és az OpenAI kliens a `hgabka/ai-bundle`-ből jön (új függőség). A kulcs helye a `hgabka_ai.clients`; a `clients.claude|openai.api_key` elavult.
+- **Nem visszafelé kompatibilis** annak, aki az osztályokra hivatkozik: a `ClaudeClient` és az `OpenAiClient` megszűnt, helyettük `LlmTranslationClient`.
+- Az alt szöveg javaslata átkerült az `ai-bundle`-be; az `alt_text_client` beállítás (8.6.0) megszűnt, helyette `hgabka_ai.tasks.alt_text.client`.
 
-
-## Alt szöveg javaslat (8.5.0)
-
-Ha a `hgabka/media-bundle` (^8.17) telepítve van, és be van állítva kulccsal a `claude` vagy az `openai` kliens, a média szerkesztőjében „Javaslat” gomb jelenik meg az alt szöveg mellett. Az `alt_text_client` beállítás (8.6.0) választja ki a szolgáltatót, a fordítástól függetlenül (`alt_text_client: openai`); ha a megadott nincs beállítva vagy nem fogad képet, nincs gomb. Beállítás nélkül az alapértelmezett klienst használja, ha az képet is fogad, különben az első olyat, amelyik igen (a DeepL és a Google csak fordít). A kép ilyenkor a szolgáltatóhoz kerül; a védett média nem.
+### 8.5.0–8.6.0
+- Alt szöveg javaslat a média könyvtárban, `alt_text_client` beállítás (8.7.0-tól az `ai-bundle` feladata).

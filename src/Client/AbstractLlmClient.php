@@ -40,11 +40,9 @@ abstract class AbstractLlmClient extends AbstractClient
     }
 
     /**
-     * @param list<array<string, mixed>>|string $user the text, or the content blocks of the provider
-     *
      * @return string the text of the answer of the model
      */
-    abstract protected function complete(string $system, array|string $user): string;
+    abstract protected function complete(string $system, string $user): string;
 
     /**
      * @param array<string, string> $terms the terms of the glossary that occur in the texts

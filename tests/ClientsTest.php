@@ -6,10 +6,9 @@ use JsonException;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\Exception;
 use Hgabka\AutoTranslationBundle\Client\AbstractClient;
-use Hgabka\AutoTranslationBundle\Client\ClaudeClient;
+use Hgabka\AutoTranslationBundle\Client\LlmTranslationClient;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
 use Hgabka\AutoTranslationBundle\Client\GoogleClient;
-use Hgabka\AutoTranslationBundle\Client\OpenAiClient;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Format;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -22,10 +21,11 @@ use const JSON_THROW_ON_ERROR;
 #[CoversClass(AbstractClient::class)]
 #[CoversClass(DeeplClient::class)]
 #[CoversClass(GoogleClient::class)]
-#[CoversClass(ClaudeClient::class)]
-#[CoversClass(OpenAiClient::class)]
+#[CoversClass(LlmTranslationClient::class)]
 class ClientsTest extends TestCase
 {
+    use Models;
+
     /** @var list<array{method: string, url: string, options: array<string, mixed>}> */
     private array $requests = [];
 
@@ -173,7 +173,7 @@ class ClientsTest extends TestCase
     public function testClaudeRequestAndAnswer(): void
     {
         $answer = ['content' => [['type' => 'text', 'text' => '{"translations": ["Hello", "<b>World</b>"]}']], 'stop_reason' => 'end_turn'];
-        $client = new ClaudeClient($this->http([$answer]), ['api_key' => 'sk', 'instructions' => 'Use a formal tone.']);
+        $client = $this->claude($this->http([$answer]), ['api_key' => 'sk', 'instructions' => 'Use a formal tone.']);
 
         $this->assertSame(['Hello', '<b>World</b>'], $client->translate(['Szia', '<b>Világ</b>'], 'hu', 'en', Format::Html));
 
@@ -202,7 +202,7 @@ class ClientsTest extends TestCase
     public function testTheTermsToKeepGoToTheLanguageModelsInThePrompt(): void
     {
         $answer = ['content' => [['type' => 'text', 'text' => '{"translations": ["Symfony app"]}']]];
-        $client = new ClaudeClient($this->http([$answer]), ['api_key' => 'k', 'keep' => ['Symfony', 'Ibexa']]);
+        $client = $this->claude($this->http([$answer]), ['api_key' => 'k', 'keep' => ['Symfony', 'Ibexa']]);
 
         $client->translate(['Symfony alkalmazás'], 'hu', 'en');
 
@@ -218,7 +218,7 @@ class ClientsTest extends TestCase
     public function testNoTermsNoSentenceInThePrompt(): void
     {
         $answer = ['choices' => [['message' => ['content' => '{"translations": ["a"]}'], 'finish_reason' => 'stop']]];
-        $client = new OpenAiClient($this->http([$answer]), ['api_key' => 'k', 'model' => 'm', 'keep' => []]);
+        $client = $this->openai($this->http([$answer]), ['api_key' => 'k', 'model' => 'm', 'keep' => []]);
 
         $client->translate(['a'], null, 'en');
 
@@ -247,7 +247,7 @@ class ClientsTest extends TestCase
     {
         $answer = ['content' => [['type' => 'text', 'text' => "```json\n{\"translations\": [\"Hi\"]}\n```"]]];
 
-        $this->assertSame(['Hi'], new ClaudeClient($this->http([$answer]), ['api_key' => 'k'])->translate(['Szia'], null, 'en'));
+        $this->assertSame(['Hi'], $this->claude($this->http([$answer]), ['api_key' => 'k'])->translate(['Szia'], null, 'en'));
     }
 
     /**
@@ -260,7 +260,7 @@ class ClientsTest extends TestCase
         $this->expectException(TranslationException::class);
         $this->expectExceptionMessage('exactly 2');
 
-        new ClaudeClient($this->http([$short]), ['api_key' => 'k'])->translate(['a', 'b'], null, 'en');
+        $this->claude($this->http([$short]), ['api_key' => 'k'])->translate(['a', 'b'], null, 'en');
     }
 
     /**
@@ -273,7 +273,7 @@ class ClientsTest extends TestCase
         $this->expectException(TranslationException::class);
         $this->expectExceptionMessage('cut off');
 
-        new ClaudeClient($this->http([$cut]), ['api_key' => 'k'])->translate(['a'], null, 'en');
+        $this->claude($this->http([$cut]), ['api_key' => 'k'])->translate(['a'], null, 'en');
     }
 
     /**
@@ -285,7 +285,7 @@ class ClientsTest extends TestCase
     public function testOpenAiRequestAndAnswer(): void
     {
         $answer = ['choices' => [['message' => ['content' => '{"translations": ["Hallo"]}'], 'finish_reason' => 'stop']]];
-        $client = new OpenAiClient($this->http([$answer]), ['api_key' => 'oa', 'model' => 'm1']);
+        $client = $this->openai($this->http([$answer]), ['api_key' => 'oa', 'model' => 'm1']);
 
         $this->assertSame(['Hallo'], $client->translate(['Hello'], 'en', 'de'));
 
@@ -311,7 +311,7 @@ class ClientsTest extends TestCase
             ['content' => [['type' => 'text', 'text' => json_encode(['translations' => ['B']])]]],
         ];
 
-        $result = new ClaudeClient($this->http($answers), ['api_key' => 'k'])->translate([str_repeat('a', 4000), str_repeat('b', 4000)], null, 'en');
+        $result = $this->claude($this->http($answers), ['api_key' => 'k'])->translate([str_repeat('a', 4000), str_repeat('b', 4000)], null, 'en');
 
         $this->assertSame(['A', 'B'], $result);
         $this->assertCount(2, $this->requests);
@@ -354,8 +354,8 @@ class ClientsTest extends TestCase
         foreach ([[], ['api_key' => ''], ['api_key' => '  ']] as $options) {
             $this->assertFalse(new DeeplClient($http, $options)->isConfigured());
             $this->assertFalse(new GoogleClient($http, $options)->isConfigured());
-            $this->assertFalse(new ClaudeClient($http, $options)->isConfigured());
-            $this->assertFalse(new OpenAiClient($http, $options + ['model' => 'm'])->isConfigured());
+            $this->assertFalse($this->claude($http, $options)->isConfigured());
+            $this->assertFalse($this->openai($http, $options + ['model' => 'm'])->isConfigured());
         }
     }
 
