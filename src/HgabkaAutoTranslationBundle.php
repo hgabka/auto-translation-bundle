@@ -9,6 +9,7 @@ use Hgabka\AutoTranslationBundle\Client\GoogleClient;
 use Hgabka\AutoTranslationBundle\Client\OpenAiClient;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryProviderInterface;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
+use Hgabka\MediaBundle\AltText\AltTextGeneratorInterface;
 use InvalidArgumentException;
 use Symfony\Component\Config\Definition\Builder\NodeBuilder;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -165,6 +166,10 @@ class HgabkaAutoTranslationBundle extends AbstractBundle
         $doctrine = isset($bundles['DoctrineBundle']);
         if ($doctrine && isset($bundles['HgabkaPagePartBundle'])) {
             $container->import('../config/pagepart.php');
+        }
+        // the suggestion button of the alternative texts in the media library (hgabka/media-bundle 8.17)
+        if (isset($bundles['HgabkaMediaBundle']) && interface_exists(AltTextGeneratorInterface::class)) {
+            $container->import('../config/media.php');
         }
         if ($doctrine && isset($bundles['HgabkaNodeBundle'])) {
             $container->import('../config/node.php');
