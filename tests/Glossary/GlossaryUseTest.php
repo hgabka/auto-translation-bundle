@@ -5,11 +5,12 @@ namespace Hgabka\AutoTranslationBundle\Tests\Glossary;
 use Psr\Cache\InvalidArgumentException;
 use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\Exception\TranslationException;
+use Hgabka\AutoTranslationBundle\Tests\Models;
 use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\Exception;
 use JsonException;
 use ReflectionException;
-use Hgabka\AutoTranslationBundle\Client\ClaudeClient;
+use Hgabka\AutoTranslationBundle\Client\LlmTranslationClient;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryFile;
@@ -26,11 +27,13 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 use const JSON_THROW_ON_ERROR;
 
 #[CoversClass(DeeplClient::class)]
-#[CoversClass(ClaudeClient::class)]
+#[CoversClass(LlmTranslationClient::class)]
 #[CoversClass(Translator::class)]
 #[CoversClass(GlossaryFile::class)]
 class GlossaryUseTest extends TestCase
 {
+    use Models;
+
     /** @var list<array{url: string, body: array<string, mixed>}> */
     private array $requests = [];
 
@@ -89,7 +92,7 @@ class GlossaryUseTest extends TestCase
         for ($i = 0; $i < 100; ++$i) {
             $entries['term' . $i . 'x'] = 'y';
         }
-        $client = new ClaudeClient($this->http([['content' => [['type' => 'text', 'text' => '{"translations": ["x"]}']]]]), ['api_key' => 'k'], new FixedGlossary($entries));
+        $client = $this->claude($this->http([['content' => [['type' => 'text', 'text' => '{"translations": ["x"]}']]]]), ['api_key' => 'k'], new FixedGlossary($entries));
 
         $client->translate(['A kutya'], 'hu', 'en');
 
