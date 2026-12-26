@@ -9,6 +9,8 @@ menu:
     retranslate: 'Fordítás újra'
 hg_auto_translation:
     glossary:
+        browse: 'Tallózás…'
+        no_file: 'Nincs fájl kiválasztva'
         admin_label: 'Szószedet'
         breadcrumb: 'Szószedet'
         source_term: 'Forrás kifejezés'
