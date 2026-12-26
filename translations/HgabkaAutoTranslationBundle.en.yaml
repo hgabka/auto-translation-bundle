@@ -9,6 +9,8 @@ menu:
     retranslate: 'Translate again'
 hg_auto_translation:
     glossary:
+        browse: 'Browse…'
+        no_file: 'No file selected'
         admin_label: 'Glossary'
         breadcrumb: 'Glossary'
         source_term: 'Source term'

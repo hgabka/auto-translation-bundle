@@ -21,7 +21,14 @@
                 {% endfor %}
                 <div class="form-group">
                     <label for="glossary-file">TSV / CSV</label>
-                    <input type="file" id="glossary-file" name="file" accept=".tsv,.csv,.txt" required>
+                    <div class="hg-file">
+                        <input type="file" id="glossary-file" name="file" accept=".tsv,.csv,.txt" class="sr-only" required>
+                        <label for="glossary-file" class="btn btn-default">
+                            <i class="fas fa-folder-open" aria-hidden="true"></i>
+                            {{ 'hg_auto_translation.glossary.browse'|trans({}, 'HgabkaAutoTranslationBundle') }}
+                        </label>
+                        <span class="hg-file-name" aria-live="polite" data-empty="{{ 'hg_auto_translation.glossary.no_file'|trans({}, 'HgabkaAutoTranslationBundle') }}">{{ 'hg_auto_translation.glossary.no_file'|trans({}, 'HgabkaAutoTranslationBundle') }}</span>
+                    </div>
                 </div>
             </div>
             <div class="box-footer">
@@ -30,4 +37,17 @@
             </div>
         </form>
     </div>
+    <style>
+        .hg-file input:focus + label { outline: 2px solid #3c8dbc; outline-offset: 1px; }
+        .hg-file label { margin: 0 8px 0 0; font-weight: normal; }
+    </style>
+    <script>
+        (function () {
+            var input = document.getElementById('glossary-file');
+            var name = input.parentNode.querySelector('.hg-file-name');
+            input.addEventListener('change', function () {
+                name.textContent = input.files.length ? input.files[0].name : name.dataset.empty;
+            });
+        })();
+    </script>
 {% endblock %}
