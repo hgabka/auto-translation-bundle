@@ -2,13 +2,6 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
-use PHPUnit\Event\NoPreviousThrowableException;
-use PHPUnit\Framework\InvalidArgumentException;
-use PHPUnit\Framework\MockObject\Exception;
-use PHPUnit\Framework\UnknownClassOrInterfaceException;
-use PHPUnit\Framework\ExpectationFailedException;
-use RuntimeException;
-use Symfony\Component\Console\Exception\LogicException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
@@ -23,9 +16,16 @@ use Hgabka\NodeBundle\Entity\NodeVersion;
 use Hgabka\NodeBundle\Repository\NodeTranslationRepository;
 use Hgabka\UtilsBundle\Helper\CloneHelper;
 use Hgabka\UtilsBundle\Helper\SlugifierInterface;
+use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Framework\UnknownClassOrInterfaceException;
+use RuntimeException;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Exception\LogicException;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 

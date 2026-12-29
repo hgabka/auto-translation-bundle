@@ -2,9 +2,6 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests;
 
-use Psr\Cache\InvalidArgumentException;
-use PHPUnit\Framework\ExpectationFailedException;
-use PHPUnit\Framework\Exception;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Event\AfterTranslateEvent;
 use Hgabka\AutoTranslationBundle\Event\BeforeTranslateEvent;
@@ -15,8 +12,11 @@ use Hgabka\AutoTranslationBundle\Translation\ObjectTranslatorInterface;
 use Hgabka\AutoTranslationBundle\Translation\Segment;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Exception;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
+use Psr\Cache\InvalidArgumentException;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 

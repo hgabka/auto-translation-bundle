@@ -2,9 +2,6 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
-use InvalidArgumentException;
-use LogicException;
-use PHPUnit\Framework\ExpectationFailedException;
 use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
 use Hgabka\AutoTranslationBundle\Integration\Messenger\TranslatePageHandler;
 use Hgabka\AutoTranslationBundle\Integration\Node\CopyPageCommand;
@@ -14,8 +11,11 @@ use Hgabka\AutoTranslationBundle\Integration\Node\PageTranslationApplier;
 use Hgabka\AutoTranslationBundle\Integration\Node\RetranslateMenuListener;
 use Hgabka\AutoTranslationBundle\Integration\PagePart\PagePartsTranslator;
 use Hgabka\AutoTranslationBundle\Integration\Seo\SeoTranslator;
+use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
