@@ -2,17 +2,13 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
-use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
-use Doctrine\ORM\Exception\ORMException;
-use Hgabka\AutoTranslationBundle\Exception\TranslationException;
-use PHPUnit\Event\NoPreviousThrowableException;
-use PHPUnit\Framework\InvalidArgumentException;
-use PHPUnit\Framework\MockObject\Exception;
-use PHPUnit\Framework\ExpectationFailedException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\Exception\ORMException;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Integration\Messenger\TranslatePageHandler;
 use Hgabka\AutoTranslationBundle\Integration\Messenger\TranslatePageMessage;
 use Hgabka\AutoTranslationBundle\Integration\Node\PageTranslationApplier;
@@ -22,7 +18,11 @@ use Hgabka\AutoTranslationBundle\Translation\Translator;
 use Hgabka\NodeBundle\Entity\NodeTranslation;
 use Hgabka\NodeBundle\Entity\NodeVersion;
 use Hgabka\UtilsBundle\Helper\SlugifierInterface;
+use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;

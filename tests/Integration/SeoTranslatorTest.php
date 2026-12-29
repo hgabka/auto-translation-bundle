@@ -2,13 +2,9 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
-use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
-use PHPUnit\Framework\ExpectationFailedException;
-use PHPUnit\Event\NoPreviousThrowableException;
-use PHPUnit\Framework\InvalidArgumentException;
-use PHPUnit\Framework\MockObject\Exception;
 use Doctrine\ORM\EntityManagerInterface;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
 use Hgabka\AutoTranslationBundle\HgabkaAutoTranslationBundle;
 use Hgabka\AutoTranslationBundle\Integration\Seo\SeoTranslator;
 use Hgabka\AutoTranslationBundle\Tests\FakeClient;
@@ -17,7 +13,11 @@ use Hgabka\AutoTranslationBundle\Translation\Translator;
 use Hgabka\PagePartBundle\Entity\TextPagePart;
 use Hgabka\SeoBundle\Entity\Seo;
 use Hgabka\SeoBundle\Repository\SeoRepository;
+use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 

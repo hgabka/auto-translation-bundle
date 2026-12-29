@@ -2,23 +2,23 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Glossary;
 
-use Psr\Cache\InvalidArgumentException;
-use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
-use Hgabka\AutoTranslationBundle\Exception\TranslationException;
-use Hgabka\AutoTranslationBundle\Tests\Models;
-use PHPUnit\Framework\ExpectationFailedException;
-use PHPUnit\Framework\Exception;
-use JsonException;
-use ReflectionException;
-use Hgabka\AutoTranslationBundle\Client\LlmTranslationClient;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\DeeplClient;
+use Hgabka\AutoTranslationBundle\Client\LlmTranslationClient;
+use Hgabka\AutoTranslationBundle\Exception\ClientNotConfiguredException;
+use Hgabka\AutoTranslationBundle\Exception\TranslationException;
 use Hgabka\AutoTranslationBundle\Glossary\GlossaryFile;
 use Hgabka\AutoTranslationBundle\Tests\FakeClient;
-use Hgabka\AutoTranslationBundle\Tests\ScriptedHttpClient;
+use Hgabka\AutoTranslationBundle\Tests\Models;
 use Hgabka\AutoTranslationBundle\Translation\Translator;
+use JsonException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Exception;
+use PHPUnit\Framework\ExpectationFailedException;
 use PHPUnit\Framework\TestCase;
+use Psr\Cache\InvalidArgumentException;
+use ReflectionException;
+use ReflectionProperty;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\EventDispatcher\EventDispatcher;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -114,7 +114,7 @@ class GlossaryUseTest extends TestCase
         $translate = static fn (): string => $translator->translateText('Szia', 'en', 'hu', 'fake');
 
         $translate();
-        $cache = new \ReflectionProperty($translator, 'memory')->getValue($translator);
+        $cache = new ReflectionProperty($translator, 'memory')->getValue($translator);
         $this->assertInstanceOf(ArrayAdapter::class, $cache);
         $this->assertCount(1, $cache->getValues());
 

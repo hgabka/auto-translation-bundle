@@ -2,10 +2,6 @@
 
 namespace Hgabka\AutoTranslationBundle\Tests\Integration;
 
-use PHPUnit\Framework\ExpectationFailedException;
-use PHPUnit\Event\NoPreviousThrowableException;
-use PHPUnit\Framework\InvalidArgumentException;
-use PHPUnit\Framework\MockObject\Exception;
 use Hgabka\AutoTranslationBundle\Client\ClientProvider;
 use Hgabka\AutoTranslationBundle\Client\TranslationClientInterface;
 use Hgabka\AutoTranslationBundle\Integration\Node\RetranslateMenuListener;
@@ -16,7 +12,11 @@ use Hgabka\NodeBundle\Entity\NodeVersion;
 use Hgabka\NodeBundle\Event\ConfigureActionMenuEvent;
 use Knp\Menu\ItemInterface;
 use Knp\Menu\MenuFactory;
+use PHPUnit\Event\NoPreviousThrowableException;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\ExpectationFailedException;
+use PHPUnit\Framework\InvalidArgumentException;
+use PHPUnit\Framework\MockObject\Exception;
 use PHPUnit\Framework\TestCase;
 use Sonata\AdminBundle\Admin\AdminInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
