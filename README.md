@@ -143,9 +143,6 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 
 ## Változások
 
-### 8.4.3
-- A szószedet importáló oldala a projekt admin sablonját használja, nem a Sonata alapértelmezettjét.
-
 ### 8.1.0
 - Az API kulcs nélküli szolgáltató (üres környezeti változó) nem jelenik meg az admin „Másolás és fordítás” lehetőségei között és nem lehet alapértelmezett; kulcs nélküli használata érthető hibaüzenetet ad. Új: `TranslationClientInterface::isConfigured()` (**nem visszafelé kompatibilis** a saját szolgáltatókra: implementálni kell), `ClientProvider::registered()` és `isRegistered()`.
 - Új: az oldal SEO adatainak (`Seo`) fordítása a `seo-bundle` mellett, az `objects` beállítás alapértelmezett leképezésével.
@@ -171,10 +168,13 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 ### 8.4.2
 - A szószedet admin Sonata kódja `hgabka_auto_translation.admin.glossary` (eddig az osztálynév volt), így a szerepkörei `ROLE_HGABKA_AUTO_TRANSLATION_ADMIN_GLOSSARY_{LIST,CREATE,EDIT,DELETE,ALL}`. **Aki a kódra hivatkozik (jogosultság-lista, biztonsági kezelő), írja át** `GlossaryEntryAdmin::CODE`-ra.
 
+### 8.4.3
+- A szószedet importáló oldala a projekt admin sablonját használja, nem a Sonata alapértelmezettjét.
+
+### 8.5.0–8.6.0
+- Alt szöveg javaslat a média könyvtárban, `alt_text_client` beállítás (8.7.0-tól az `ai-bundle` feladata).
+
 ### 8.7.0
 - A Claude és az OpenAI kliens a `hgabka/ai-bundle`-ből jön (új függőség). A kulcs helye a `hgabka_ai.clients`; a `clients.claude|openai.api_key` elavult.
 - **Nem visszafelé kompatibilis** annak, aki az osztályokra hivatkozik: a `ClaudeClient` és az `OpenAiClient` megszűnt, helyettük `LlmTranslationClient`.
 - Az alt szöveg javaslata átkerült az `ai-bundle`-be; az `alt_text_client` beállítás (8.6.0) megszűnt, helyette `hgabka_ai.tasks.alt_text.client`.
-
-### 8.5.0–8.6.0
-- Alt szöveg javaslat a média könyvtárban, `alt_text_client` beállítás (8.7.0-tól az `ai-bundle` feladata).
