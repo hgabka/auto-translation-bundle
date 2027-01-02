@@ -143,10 +143,30 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 
 ## Változások
 
-### 8.1.0
-- Az API kulcs nélküli szolgáltató (üres környezeti változó) nem jelenik meg az admin „Másolás és fordítás” lehetőségei között és nem lehet alapértelmezett; kulcs nélküli használata érthető hibaüzenetet ad. Új: `TranslationClientInterface::isConfigured()` (**nem visszafelé kompatibilis** a saját szolgáltatókra: implementálni kell), `ClientProvider::registered()` és `isRegistered()`.
-- Új: az oldal SEO adatainak (`Seo`) fordítása a `seo-bundle` mellett, az `objects` beállítás alapértelmezett leképezésével.
-- Javítás: a lefordított entitások (`TranslationResult::$objects`) újra `persist`-elődnek mentés előtt, így az explicit változáskövetésű `Seo` fordítása is mentődik.
+### 8.7.0
+- A Claude és az OpenAI kliens a `hgabka/ai-bundle`-ből jön (új függőség). A kulcs helye a `hgabka_ai.clients`; a `clients.claude|openai.api_key` elavult.
+- **Nem visszafelé kompatibilis** annak, aki az osztályokra hivatkozik: a `ClaudeClient` és az `OpenAiClient` megszűnt, helyettük `LlmTranslationClient`.
+- Az alt szöveg javaslata átkerült az `ai-bundle`-be; az `alt_text_client` beállítás (8.6.0) megszűnt, helyette `hgabka_ai.tasks.alt_text.client`.
+
+### 8.5.0–8.6.0
+- Alt szöveg javaslat a média könyvtárban, `alt_text_client` beállítás (8.7.0-tól az `ai-bundle` feladata).
+
+### 8.4.3
+- A szószedet importáló oldala a projekt admin sablonját használja, nem a Sonata alapértelmezettjét.
+
+### 8.4.2
+- A szószedet admin Sonata kódja `hgabka_auto_translation.admin.glossary` (eddig az osztálynév volt), így a szerepkörei `ROLE_HGABKA_AUTO_TRANSLATION_ADMIN_GLOSSARY_{LIST,CREATE,EDIT,DELETE,ALL}`. **Aki a kódra hivatkozik (jogosultság-lista, biztonsági kezelő), írja át** `GlossaryEntryAdmin::CODE`-ra.
+
+### 8.4.1
+- Javítás: a szószedet listájában a műveletek oszlop címe lefordítatlan volt.
+
+### 8.4.0
+- Új: szószedet az adminban (DeepL szinkron, a nyelvi modellek promptja, TSV/CSV import, `hgabka:auto-translation:glossary` parancs).
+- A DeepL szószedetek a többnyelvű (v3) API-t használják (`deepl-glossary` parancs is).
+
+### 8.3.0
+- Új: „Fordítás újra” gomb a szerkesztő műveleti menüjében (`RetranslateMenuListener`); a `hgabka/node-bundle` ^8.15 külön „Fordítás újra” ablakot ad hozzá (forrás nyelv és szolgáltató, „Fordít” gombbal), az alapértelmezett szolgáltató az első választás.
+- Új: `hgabka:auto-translation:deepl-glossary` parancs a DeepL szószedetek kezelésére (`list`, `create`, `delete`).
 
 ### 8.2.0
 - Új: fordítási memória (`memory`), amely az azonos szövegeket nem küldi el újra, és a `TranslationResult::$fromMemory`.
@@ -154,27 +174,7 @@ A node szerkesztő műveleti menüjében, ha a node-nak van másik nyelvi válto
 - Új: `hgabka:auto-translation:copy-page` parancs, és `async: true` mód a Messenger mellett (`TranslatePageMessage`).
 - A másolás utáni fordítást és mentést a `PageTranslationApplier` végzi, ezt használja a listener, a parancs és a kezelő is.
 
-### 8.3.0
-- Új: „Fordítás újra” gomb a szerkesztő műveleti menüjében (`RetranslateMenuListener`); a `hgabka/node-bundle` ^8.15 külön „Fordítás újra” ablakot ad hozzá (forrás nyelv és szolgáltató, „Fordít” gombbal), az alapértelmezett szolgáltató az első választás.
-- Új: `hgabka:auto-translation:deepl-glossary` parancs a DeepL szószedetek kezelésére (`list`, `create`, `delete`).
-
-### 8.4.0
-- Új: szószedet az adminban (DeepL szinkron, a nyelvi modellek promptja, TSV/CSV import, `hgabka:auto-translation:glossary` parancs).
-- A DeepL szószedetek a többnyelvű (v3) API-t használják (`deepl-glossary` parancs is).
-
-### 8.4.1
-- Javítás: a szószedet listájában a műveletek oszlop címe lefordítatlan volt.
-
-### 8.4.2
-- A szószedet admin Sonata kódja `hgabka_auto_translation.admin.glossary` (eddig az osztálynév volt), így a szerepkörei `ROLE_HGABKA_AUTO_TRANSLATION_ADMIN_GLOSSARY_{LIST,CREATE,EDIT,DELETE,ALL}`. **Aki a kódra hivatkozik (jogosultság-lista, biztonsági kezelő), írja át** `GlossaryEntryAdmin::CODE`-ra.
-
-### 8.4.3
-- A szószedet importáló oldala a projekt admin sablonját használja, nem a Sonata alapértelmezettjét.
-
-### 8.5.0–8.6.0
-- Alt szöveg javaslat a média könyvtárban, `alt_text_client` beállítás (8.7.0-tól az `ai-bundle` feladata).
-
-### 8.7.0
-- A Claude és az OpenAI kliens a `hgabka/ai-bundle`-ből jön (új függőség). A kulcs helye a `hgabka_ai.clients`; a `clients.claude|openai.api_key` elavult.
-- **Nem visszafelé kompatibilis** annak, aki az osztályokra hivatkozik: a `ClaudeClient` és az `OpenAiClient` megszűnt, helyettük `LlmTranslationClient`.
-- Az alt szöveg javaslata átkerült az `ai-bundle`-be; az `alt_text_client` beállítás (8.6.0) megszűnt, helyette `hgabka_ai.tasks.alt_text.client`.
+### 8.1.0
+- Az API kulcs nélküli szolgáltató (üres környezeti változó) nem jelenik meg az admin „Másolás és fordítás” lehetőségei között és nem lehet alapértelmezett; kulcs nélküli használata érthető hibaüzenetet ad. Új: `TranslationClientInterface::isConfigured()` (**nem visszafelé kompatibilis** a saját szolgáltatókra: implementálni kell), `ClientProvider::registered()` és `isRegistered()`.
+- Új: az oldal SEO adatainak (`Seo`) fordítása a `seo-bundle` mellett, az `objects` beállítás alapértelmezett leképezésével.
+- Javítás: a lefordított entitások (`TranslationResult::$objects`) újra `persist`-elődnek mentés előtt, így az explicit változáskövetésű `Seo` fordítása is mentődik.
